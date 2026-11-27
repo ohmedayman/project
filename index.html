@@ -65,6 +65,7 @@
     .card-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
     .card-head h3{margin:0;font-size:16px}
     .toolbar{display:flex;gap:10px;align-items:center}
+    .head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     .search{border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:210px}
     table{width:100%;border-collapse:collapse}
     th{color:var(--muted);font-size:12px;text-align:right;padding:12px 20px;border-bottom:1px solid var(--line)}
@@ -110,10 +111,11 @@
     <div class="login-box">
       <form id="loginForm" class="login-card">
         <h2>مرحبًا بك</h2>
-        <p>سجّل الدخول إلى حسابك للمتابعة</p>
+        <p>سجّل الدخول بحسابك المسجل في Firebase للمتابعة</p>
+        <div id="loginConfigNotice" class="error-box hidden" style="margin:0 0 18px;line-height:1.8"></div>
         <div class="field"><label>البريد الإلكتروني</label><input id="loginEmail" type="email" required placeholder="name@company.com"></div>
         <div class="field"><label>كلمة المرور</label><input id="loginPassword" type="password" required placeholder="••••••••"></div>
-        <button class="primary" type="submit">تسجيل الدخول</button>
+        <button id="loginSubmitBtn" class="primary" type="submit">تسجيل الدخول عبر Firebase</button>
         <div id="loginError" class="error-box hidden"></div>
       </form>
     </div>
@@ -137,30 +139,30 @@
     </aside>
     <main class="main">
       <div id="dashboardView">
-        <div class="top-head"><div><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSubtitle">نظرة عامة على حالة الفريق والطلبات</p></div><button class="top-action admin-only" id="addWorkerTop">＋ إضافة عامل</button></div>
+        <div class="top-head"><div><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSubtitle">نظرة عامة على حالة الفريق والطلبات</p></div><div class="head-actions"><button class="secondary refresh-data-btn" type="button">↻ تحديث</button><button class="top-action admin-only" id="addWorkerTop">＋ إضافة عامل</button></div></div>
         <div class="stats" id="stats"></div>
         <div class="card"><div class="card-head"><h3>آخر الطلبات</h3><button class="row-action" id="showAllRequests">عرض الكل</button></div><div id="recentRequests"></div></div>
       </div>
       <div id="requestsView" class="hidden">
-        <div class="top-head"><div><h1>الطلبات الواردة</h1><p>راجع الطلبات واتخذ القرار المناسب</p></div></div>
+        <div class="top-head"><div><h1>الطلبات الواردة</h1><p>راجع الطلبات واتخذ القرار المناسب</p></div><button class="secondary refresh-data-btn" type="button">↻ تحديث</button></div>
         <div class="card"><div class="card-head"><h3>جميع الطلبات</h3><div class="toolbar"><input id="requestSearch" class="search" placeholder="بحث بالعنوان أو العامل"><select id="statusFilter" class="search" style="min-width:130px"><option value="">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="progress">قيد التنفيذ</option><option value="approved">تمت الموافقة</option><option value="rejected">مرفوض</option></select></div></div><div id="allRequests"></div></div>
       </div>
       <div id="workersView" class="hidden">
-        <div class="top-head"><div><h1>الحسابات والصلاحيات</h1><p>إدارة العاملين والمديرين المصرح لهم</p></div><button class="top-action" id="addWorkerBtn">＋ إضافة حساب</button></div>
+        <div class="top-head"><div><h1>الحسابات والصلاحيات</h1><p>متزامنة مباشرة مع Firebase Authentication وFirestore</p></div><div class="head-actions"><button class="secondary refresh-data-btn" type="button">↻ تحديث ومزامنة</button><button class="top-action" id="addWorkerBtn">＋ إضافة حساب</button></div></div>
         <div class="card" style="margin-bottom:16px"><div class="card-head"><h3>العاملون المسجلون</h3></div><div id="workersTable"></div></div>
         <div class="card"><div class="card-head"><h3>حسابات الأدمن</h3></div><div id="adminsTable"></div></div>
       </div>
       <div id="filesView" class="hidden">
-        <div class="top-head"><div><h1>الملفات المرفقة</h1><p>جميع ملفات ومجلدات العاملين المرفوعة للتقارير</p></div></div>
+        <div class="top-head"><div><h1>الملفات المرفقة</h1><p>جميع ملفات ومجلدات العاملين المرفوعة للتقارير</p></div><button class="secondary refresh-data-btn" type="button">↻ تحديث</button></div>
         <div class="card"><div class="card-head"><h3>مكتبة المرفقات</h3><input id="fileSearch" class="search" placeholder="بحث بالملف أو العامل"></div><div id="filesTable"></div></div>
       </div>
       <div id="workerDashboardView" class="hidden">
-        <div class="top-head"><div><h1>مساحة العمل</h1><p id="workerWelcome"></p></div><button class="top-action" id="newRequestBtn">＋ طلب جديد</button></div>
+        <div class="top-head"><div><h1>مساحة العمل</h1><p id="workerWelcome"></p></div><div class="head-actions"><button class="secondary refresh-data-btn" type="button">↻ تحديث</button><button class="top-action" id="newRequestBtn">＋ طلب جديد</button></div></div>
         <div class="stats" id="workerStats"></div>
-        <div class="worker-layout"><div class="card"><div class="card-head"><h3>طلباتي</h3></div><div id="myRequests"></div></div><div class="card"><div class="card-head"><h3>إرشادات سريعة</h3></div><div style="padding:18px;color:var(--muted);font-size:13px;line-height:2">• اكتب تفاصيل واضحة ومحددة.<br>• حدّد موعد التسليم المتوقع.<br>• يمكنك تعديل الطلب قبل قبول المدير له.</div></div></div>
+        <div class="worker-layout"><div class="card"><div class="card-head"><h3>طلباتي</h3></div><div id="myRequests"></div></div><div class="card"><div class="card-head"><h3>إرشادات سريعة</h3></div><div style="padding:18px;color:var(--muted);font-size:13px;line-height:2">• اكتب تفاصيل واضحة ومحددة.<br>• حدّد موعد التسليم المتوقع.<br>• يتم حفظ جميع بياناتك على Firebase لتظهر من أي جهاز أو متصفح.</div></div></div>
       </div>
       <div id="workerFilesView" class="hidden">
-        <div class="top-head"><div><h1>ملفاتي المرفوعة</h1><p>الملفات والمجلدات المرفقة بتقاريرك</p></div></div>
+        <div class="top-head"><div><h1>ملفاتي المرفوعة</h1><p>الملفات والمجلدات المرفقة بتقاريرك</p></div><button class="secondary refresh-data-btn" type="button">↻ تحديث</button></div>
         <div class="card"><div class="card-head"><h3>مرفقاتي</h3></div><div id="workerFilesTable"></div></div>
       </div>
       <div id="workerFormView" class="hidden">
@@ -189,46 +191,165 @@
       </div>
     </main>
   </section>
-  <div id="workerModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h2>إضافة حساب جديد</h2><button class="close" data-close="workerModal">×</button></div><form id="workerForm" class="form-grid"><div class="field full"><label>الاسم الكامل</label><input name="name" required></div><div class="field full"><label>البريد الإلكتروني</label><input name="email" type="email" required></div><div class="field full"><label>كلمة المرور المؤقتة</label><input name="password" type="text" minlength="6" required></div><div class="field full"><label>نوع الحساب والصلاحية</label><select name="role" required><option value="worker">عامل</option><option value="admin">أدمن</option></select></div><div class="form-actions full"><button class="primary" style="width:auto" type="submit">حفظ الحساب</button><button type="button" class="secondary" data-close="workerModal">إلغاء</button></div></form></div></div>
+  <div id="workerModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h2>إضافة حساب جديد في Firebase</h2><button class="close" data-close="workerModal">×</button></div><form id="workerForm" class="form-grid"><div class="field full"><label>الاسم الكامل</label><input name="name" required></div><div class="field full"><label>البريد الإلكتروني</label><input name="email" type="email" required></div><div class="field full"><label>كلمة المرور (6 أحرف على الأقل)</label><input name="password" type="text" minlength="6" required></div><div class="field full"><label>نوع الحساب والصلاحية</label><select name="role" required><option value="worker">عامل</option><option value="admin">أدمن</option></select></div><div class="form-actions full"><button class="primary" style="width:auto" type="submit">حفظ الحساب</button><button type="button" class="secondary" data-close="workerModal">إلغاء</button></div></form></div></div>
   <div id="detailModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h2 id="detailTitle">تفاصيل الطلب</h2><button class="close" data-close="detailModal">×</button></div><div id="detailBody"></div></div></div>
   <script>
-    const state={user:null,requests:[],workers:[],admins:[],storageMode:'local'};
+    const state={user:null,requests:[],workers:[],admins:[],storageMode:'firebase',storageReady:false,currentView:null,refreshPromise:null};
+    let fbApp=null, fbAuth=null, fbAuthHelpers=null, serverConfig=null;
     const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-    async function api(path,options={}){const isForm=options.body instanceof FormData;const r=await fetch(path,{...options,headers:isForm?(options.headers||{}):{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'حدث خطأ في الخادم');return d}
+
+    async function api(path,options={}){
+      const isForm=options.body instanceof FormData;
+      const headers={...(options.headers||{})};
+      if(!isForm && !headers['Content-Type']) headers['Content-Type']='application/json';
+      if(fbAuth && fbAuth.currentUser && !options.skipAuthHeader && !headers['Authorization']){
+        try{
+          const token=await fbAuth.currentUser.getIdToken();
+          if(token) headers['Authorization']='Bearer '+token;
+        }catch(_){}
+      }
+      const r=await fetch(path,{...options,credentials:'same-origin',cache:'no-store',headers});
+      const text=await r.text();
+      let d={};
+      try{d=text?JSON.parse(text):{}}catch(_){d={error:'استجابة غير صالحة من الخادم'}}
+      if(!r.ok)throw new Error(d.error||'حدث خطأ في الخادم');
+      return d;
+    }
+
     function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
     function fmt(v){return v?new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'—'}
     function status(s){const x={pending:['بانتظار المراجعة','pending'],progress:['قيد التنفيذ','progress'],approved:['تمت الموافقة','approved'],rejected:['مرفوض','rejected']};return `<span class="status ${x[s]?.[1]||'pending'}">${x[s]?.[0]||s}</span>`}
     function typeName(t){return {task:'مهمة جديدة',report:'تقرير تقدم',issue:'مشكلة أو عطل',leave:'طلب إجازة'}[t]||t}
+    function workerOwnsRequest(r){
+      if(!state.user||!r)return false;
+      if(r.workerId===state.user.id)return true;
+      if(state.user.authUid&&r.workerId===state.user.authUid)return true;
+      if(r.workerEmail&&state.user.email&&r.workerEmail.toLowerCase()===state.user.email.toLowerCase())return true;
+      return false;
+    }
+
+    function mapFirebaseClientError(error){
+      const code=error?.code||'';
+      if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+      if(code==='auth/user-disabled')return 'تم تعطيل هذا الحساب في Firebase Authentication';
+      if(code==='auth/too-many-requests')return 'محاولات دخول متكررة، انتظر قليلًا ثم أعد المحاولة';
+      if(code==='auth/invalid-email')return 'صيغة البريد الإلكتروني غير صحيحة';
+      if(code==='auth/network-request-failed')return 'تعذر الاتصال بخدمة Firebase، تحقق من الإنترنت';
+      if(code==='auth/operation-not-allowed')return 'يلزم تفعيل Email/Password في Firebase Authentication Console';
+      if(code==='auth/invalid-api-key')return 'مفتاح Firebase API Key غير صالح';
+      return error?.message||'تعذر تسجيل الدخول عبر Firebase';
+    }
+
+    async function ensureFirebaseClient(){
+      if(fbAuth && fbAuthHelpers) return {fbAuth, ...fbAuthHelpers};
+      if(!serverConfig){
+        serverConfig=await api('/api/config',{skipAuthHeader:true});
+      }
+      if(!serverConfig.backendReady){
+        throw new Error(serverConfig.backendError||'إعدادات خادم Firebase غير مكتملة');
+      }
+      if(!serverConfig.firebaseConfigured || !serverConfig.firebaseConfig){
+        const missing=(serverConfig.missingWebConfig||[]).join(' , ');
+        throw new Error('إعدادات تسجيل الدخول بـ Firebase غير مكتملة'+(missing?`: ${missing}`:''));
+      }
+      const [appMod, authMod]=await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
+      ]);
+      fbApp=appMod.getApps().length?appMod.getApps()[0]:appMod.initializeApp(serverConfig.firebaseConfig);
+      fbAuth=authMod.getAuth(fbApp);
+      fbAuthHelpers={
+        signInWithEmailAndPassword:authMod.signInWithEmailAndPassword,
+        signOut:authMod.signOut,
+        onAuthStateChanged:authMod.onAuthStateChanged
+      };
+      state.storageReady=Boolean(serverConfig.storageReady);
+      return {fbAuth, ...fbAuthHelpers};
+    }
+
+    function getCurrentFirebaseUser(auth, onAuthStateChanged){
+      return new Promise(resolve=>{
+        const unsub=onAuthStateChanged(auth,user=>{unsub();resolve(user);},()=>{unsub();resolve(null);});
+      });
+    }
+
+    function showConfigNotice(message){
+      const box=$('#loginConfigNotice');
+      if(!message){box.classList.add('hidden');box.textContent='';return;}
+      box.textContent=message;
+      box.classList.remove('hidden');
+    }
 
     $('#loginForm').addEventListener('submit',async e=>{
-      e.preventDefault();const err=$('#loginError');err.classList.add('hidden');
-      try{const d=await api('/api/login',{method:'POST',body:JSON.stringify({email:$('#loginEmail').value.trim(),password:$('#loginPassword').value})});state.user=d.user;state.storageMode=d.storageMode||'local';await enterApp()}catch(x){err.textContent=x.message;err.classList.remove('hidden')}
+      e.preventDefault();
+      const err=$('#loginError');err.classList.add('hidden');
+      const btn=$('#loginSubmitBtn');
+      btn.disabled=true;btn.textContent='جارٍ التحقق من Firebase...';
+      try{
+        const {fbAuth:auth, signInWithEmailAndPassword, signOut}=await ensureFirebaseClient();
+        const email=$('#loginEmail').value.trim();
+        const password=$('#loginPassword').value;
+        const credential=await signInWithEmailAndPassword(auth, email, password);
+        const idToken=await credential.user.getIdToken();
+        try{
+          const d=await api('/api/login',{method:'POST',headers:{'Authorization':'Bearer '+idToken},body:JSON.stringify({idToken}),skipAuthHeader:true});
+          state.user=d.user;
+          state.storageMode=d.storageMode||'firebase';
+          await enterApp();
+        }catch(serverErr){
+          await signOut(auth).catch(()=>{});
+          throw serverErr;
+        }
+      }catch(x){
+        err.textContent=mapFirebaseClientError(x);
+        err.classList.remove('hidden');
+      }finally{
+        btn.disabled=false;btn.textContent='تسجيل الدخول عبر Firebase';
+      }
     });
+
     async function enterApp(){
       $('#loginPage').classList.add('hidden');$('#app').classList.remove('hidden');
-      $('#sideName').textContent=state.user.name;$('#sideRole').textContent=state.user.role==='admin'?'مدير النظام':'عامل';$('#avatar').textContent=state.user.name[0].toUpperCase();
-      if(state.user.role==='admin'){$('#adminNav').classList.remove('hidden');$('#workerNav').classList.add('hidden');await loadAdmin()}
-      else{$('#adminNav').classList.add('hidden');$('#workerNav').classList.remove('hidden');await loadWorker()}
+      $('#sideName').textContent=state.user.name;
+      $('#sideRole').textContent=state.user.role==='admin'?'مدير النظام':'عامل';
+      $('#avatar').textContent=(state.user.name||'U')[0].toUpperCase();
+      if(state.user.role==='admin'){
+        $('#adminNav').classList.remove('hidden');$('#workerNav').classList.add('hidden');
+        await loadAdmin();
+      }else{
+        $('#adminNav').classList.add('hidden');$('#workerNav').classList.remove('hidden');
+        await loadWorker();
+      }
     }
-    $('#logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});state.user=null;$('#app').classList.add('hidden');$('#loginPage').classList.remove('hidden')};
-    async function loadAdmin(){await Promise.all([refreshRequests(),refreshWorkers()]);showView('dashboard')}
+
+    $('#logoutBtn').onclick=async()=>{
+      await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
+      if(fbAuth && fbAuthHelpers?.signOut) await fbAuthHelpers.signOut(fbAuth).catch(()=>{});
+      state.user=null;state.requests=[];state.workers=[];state.admins=[];state.currentView=null;
+      $('#app').classList.add('hidden');$('#loginPage').classList.remove('hidden');
+    };
+
     async function refreshRequests(){state.requests=(await api('/api/requests')).requests}
     async function refreshWorkers(){
-      state.workers=(await api('/api/users?role=worker')).users;
-      state.admins=(await api('/api/users?role=admin')).users;
+      const all=(await api('/api/users')).users;
+      state.workers=all.filter(u=>u.role!=='admin');
+      state.admins=all.filter(u=>u.role==='admin');
     }
-    function showView(view){
-      const viewIds={dashboard:'dashboardView',requests:'requestsView',workers:'workersView',files:'filesView','worker-dashboard':'workerDashboardView','worker-form':'workerFormView','worker-files':'workerFilesView'};
-      Object.values(viewIds).forEach(id=>$('#'+id)?.classList.add('hidden'));
-      const el=$('#'+viewIds[view]);if(el)el.classList.remove('hidden');
-      if(view==='worker-form'){
-        const dateInput=$('#requestForm input[name="dueDate"]');
-        if(dateInput&&!dateInput.value){
-          dateInput.value=new Date().toISOString().slice(0,10);
+    async function refreshAllData(){
+      if(!state.user)return;
+      if(state.refreshPromise)return state.refreshPromise;
+      state.refreshPromise=(async()=>{
+        if(state.user.role==='admin'){
+          await Promise.all([refreshRequests(),refreshWorkers()]);
+        }else{
+          await refreshRequests();
         }
-        $('#requestForm input[name="workerName"]').value=$('#requestForm input[name="workerName"]').value||state.user?.name||'';
-      }
-      $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+      })().finally(()=>{state.refreshPromise=null;});
+      return state.refreshPromise;
+    }
+
+    function renderActiveView(){
+      const view=state.currentView;
       if(view==='dashboard')renderAdminDashboard();
       if(view==='requests')renderAllRequests();
       if(view==='workers')renderWorkers();
@@ -236,20 +357,53 @@
       if(view==='worker-files')renderWorkerFiles();
       if(view==='worker-dashboard')renderWorkerDashboard();
     }
+
+    async function loadAdmin(){await refreshAllData();await showView('dashboard',{skipRefresh:true})}
+    async function loadWorker(){await refreshAllData();await showView('worker-dashboard',{skipRefresh:true})}
+
+    async function showView(view, options={}){
+      state.currentView=view;
+      const viewIds={dashboard:'dashboardView',requests:'requestsView',workers:'workersView',files:'filesView','worker-dashboard':'workerDashboardView','worker-form':'workerFormView','worker-files':'workerFilesView'};
+      Object.values(viewIds).forEach(id=>$('#'+id)?.classList.add('hidden'));
+      const el=$('#'+viewIds[view]);if(el)el.classList.remove('hidden');
+      if(view==='worker-form'){
+        const dateInput=$('#requestForm input[name="dueDate"]');
+        if(dateInput&&!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
+        $('#requestForm input[name="workerName"]').value=$('#requestForm input[name="workerName"]').value||state.user?.name||'';
+      }
+      $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+      renderActiveView();
+      if(!options.skipRefresh && view!=='worker-form'){
+        try{
+          await refreshAllData();
+          if(state.currentView===view)renderActiveView();
+        }catch(_){}
+      }
+    }
+
     $$('.nav-btn').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+    $$('.refresh-data-btn').forEach(btn=>btn.onclick=async()=>{
+      const original=btn.textContent;btn.disabled=true;btn.textContent='جارٍ التحديث...';
+      try{await refreshAllData();renderActiveView()}catch(x){alert(x.message)}
+      finally{btn.disabled=false;btn.textContent=original}
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible' && state.user && state.currentView!=='worker-form'){
+        refreshAllData().then(()=>renderActiveView()).catch(()=>{});
+      }
+    });
     $('#showAllRequests').onclick=()=>showView('requests');$('#newRequestBtn').onclick=()=>showView('worker-form');
     $('#cancelRequest').onclick=()=>showView('worker-dashboard');
     $('#addWorkerBtn').onclick=$('#addWorkerTop').onclick=()=>$('#workerModal').classList.remove('hidden');
     $$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hidden'));
 
-    function table(html){return html||'<div class="empty">لا توجد بيانات لعرضها</div>'}
     function renderAdminDashboard(){
       const counts={pending:0,progress:0,approved:0,rejected:0};state.requests.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
       $('#stats').innerHTML=`
         <div class="stat"><div class="stat-top">إجمالي الطلبات<span class="stat-icon">☷</span></div><strong>${state.requests.length}</strong></div>
         <div class="stat"><div class="stat-top">بانتظار المراجعة<span class="stat-icon" style="background:#fff4d8">◷</span></div><strong>${counts.pending||0}</strong></div>
         <div class="stat"><div class="stat-top">قيد التنفيذ<span class="stat-icon" style="background:#e8efff">↻</span></div><strong>${counts.progress||0}</strong></div>
-        <div class="stat"><div class="stat-top">العاملون النشطون<span class="stat-icon" style="background:#dcf8ef">♟</span></div><strong>${state.workers.length}</strong></div>`;
+        <div class="stat"><div class="stat-top">العاملون النشطون<span class="stat-icon" style="background:#dcf8ef">♟</span></div><strong>${state.workers.filter(w=>w.active).length}</strong></div>`;
       renderRecent();
     }
     function renderRecent(){
@@ -270,18 +424,23 @@
       $('#allRequests').innerHTML=`<table><thead><tr><th>الطلب</th><th>العامل</th><th>الأولوية</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.title)}</b><br><small>${esc(r.project)}</small></td><td>${esc(r.workerName)}</td><td>${r.priority==='high'?'عالية':r.priority==='low'?'منخفضة':'متوسطة'}</td><td>${status(r.status)}</td><td>${fmt(r.createdAt)}</td><td><button class="row-action" onclick="openDetail('${r.id}')">عرض</button></td></tr>`).join('')}</tbody></table>`;
     }
     $('#requestSearch').oninput=renderAllRequests;$('#statusFilter').onchange=renderAllRequests;
+
+    function authBadge(u){
+      return u.authLinked?'<span class="status approved">مربوط بـ Firebase</span>':'<span class="status pending">غير مربوط بـ Firebase</span>';
+    }
     function renderWorkers(){
       if (!state.workers.length) {
         $('#workersTable').innerHTML='<div class="empty">لا يوجد عاملون مسجلون بعد</div>';
-        return;
-      }
-      $('#workersTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>تاريخ الإضافة</th><th></th></tr></thead><tbody>${state.workers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status approved">${u.active?'نشط':'موقوف'}</span></td><td>${fmt(u.createdAt)}</td><td><button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button></td></tr>`).join('')}</tbody></table>`;
-      if(!state.admins.length){
-        $('#adminsTable').innerHTML='<div class="empty">لا توجد حسابات أدمن إضافية</div>';
       }else{
-        $('#adminsTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>الصلاحية</th><th></th></tr></thead><tbody>${state.admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status ${u.active?'approved':'rejected'}">${u.active?'نشط':'موقوف'}</span></td><td><span class="status progress">أدمن كامل</span></td><td>${u.id==='admin-1'?'<span class="status approved">الحساب الرئيسي</span>':`<button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('')}</tbody></table>`;
+        $('#workersTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>Firebase</th><th></th></tr></thead><tbody>${state.workers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status ${u.active?'approved':'rejected'}">${u.active?'نشط':'موقوف'}</span></td><td>${authBadge(u)}</td><td><div class="head-actions">${u.authLinked?`<button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button><button class="row-action" onclick="changeUserRole('${u.id}','admin')">ترقية لأدمن</button>`:'<small style="color:var(--muted)">أنشئه في Firebase</small>'}</div></td></tr>`).join('')}</tbody></table>`;
+      }
+      if(!state.admins.length){
+        $('#adminsTable').innerHTML='<div class="empty">لا توجد حسابات أدمن</div>';
+      }else{
+        $('#adminsTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>Firebase</th><th></th></tr></thead><tbody>${state.admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status ${u.active?'approved':'rejected'}">${u.active?'نشط':'موقوف'}</span></td><td>${authBadge(u)}</td><td>${u.isPrimaryAdmin||u.id==='admin-1'?'<span class="status approved">الحساب الرئيسي</span>':u.id===state.user?.id?'<span class="status progress">حسابك الحالي</span>':`<div class="head-actions"><button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button><button class="row-action" onclick="changeUserRole('${u.id}','worker')">تحويل لعامل</button></div>`}</td></tr>`).join('')}</tbody></table>`;
       }
     }
+
     function formatSize(bytes){
       if(!bytes)return '0 KB';
       if(bytes>=1024*1024*1024)return (bytes/(1024*1024*1024)).toFixed(2)+' GB';
@@ -298,15 +457,20 @@
     }
     function renderWorkerFiles(){
       const rows=[];
-      state.requests.filter(r=>r.workerId===state.user.id).forEach(r=>(r.attachments||[]).forEach(a=>rows.push({request:r,attachment:a})));
+      state.requests.filter(workerOwnsRequest).forEach(r=>(r.attachments||[]).forEach(a=>rows.push({request:r,attachment:a})));
       if(!rows.length){$('#workerFilesTable').innerHTML='<div class="empty">لم ترفع أي ملفات بعد</div>';return;}
       $('#workerFilesTable').innerHTML=`<table><thead><tr><th>الملف</th><th>التقرير</th><th>الحجم</th><th>التاريخ</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.attachment.relativePath||x.attachment.name)}</b></td><td>${esc(x.request.title)}</td><td>${formatSize(x.attachment.size)}</td><td>${fmt(x.request.createdAt)}</td><td><a class="row-action" href="/api/attachments/${x.request.id}/${encodeURIComponent(x.attachment.storedName)}" target="_blank" style="text-decoration:none">تنزيل</a></td></tr>`).join('')}</tbody></table>`;
     }
     document.addEventListener('input',e=>{if(e.target?.id==='fileSearch')renderFiles()});
     $('#workerForm').addEventListener('submit',async e=>{
-      e.preventDefault();const f=new FormData(e.target);try{await api('/api/users',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});e.target.reset();$('#workerModal').classList.add('hidden');await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}
+      e.preventDefault();const f=new FormData(e.target);
+      const btn=e.target.querySelector('button[type="submit"]');
+      btn.disabled=true;btn.textContent='جارٍ الحفظ...';
+      try{await api('/api/users',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});e.target.reset();$('#workerModal').classList.add('hidden');await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}
+      finally{btn.disabled=false;btn.textContent='حفظ الحساب'}
     });
     window.toggleWorker=async id=>{try{await api('/api/users/'+id+'/toggle',{method:'POST',body:'{}'});await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}};
+    window.changeUserRole=async(id,role)=>{try{await api('/api/users/'+id+'/role',{method:'POST',body:JSON.stringify({role})});await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}};
     window.openDetail=async id=>{
       const r=state.requests.find(x=>x.id===id);if(!r)return;
       $('#detailTitle').textContent=r.title;
@@ -322,20 +486,20 @@
       <p><b>محتاج مساعدة من:</b><br>${esc(r.helpNeeded||'غير مطلوب')}</p>
       <p><b>منتظر شغلًا جديدًا:</b><br>${esc(r.waitingForWork||'لا')}</p>
       ${r.details?`<p><b>ملاحظات إضافية:</b><br>${esc(r.details)}</p>`:''}
-      ${r.attachments?.length?`<p><b>المرفقات:</b><br>${r.attachments.map(a=>`<a href="/api/attachments/${r.id}/${encodeURIComponent(a.storedName)}" target="_blank" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:8px;background:#edf1f6;text-decoration:none;color:#334155">📎 ${esc(a.relativePath||a.name)} (${Math.ceil(a.size/1024)} KB)</a>`).join('')}</p>`:''}</div>
+      ${r.attachments?.length?`<p><b>المرفقات:</b><br>${r.attachments.map(a=>`<a href="/api/attachments/${r.id}/${encodeURIComponent(a.storedName)}" target="_blank" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:8px;background:#edf1f6;text-decoration:none;color:#334155">📎 ${esc(a.relativePath||a.name)} (${formatSize(a.size)})</a>`).join('')}</p>`:''}</div>
       <div class="form-actions"><button class="primary" style="width:auto" onclick="setRequestStatus('${r.id}','approved')">موافقة</button><button class="secondary" onclick="setRequestStatus('${r.id}','progress')">قيد التنفيذ</button><button class="secondary" style="color:#b33b47" onclick="setRequestStatus('${r.id}','rejected')">رفض</button></div>`;
       $('#detailModal').classList.remove('hidden');
     };
-    window.setRequestStatus=async(id,status)=>{await api('/api/requests/'+id+'/status',{method:'POST',body:JSON.stringify({status})});await refreshRequests();$('#detailModal').classList.add('hidden');renderAllRequests();renderAdminDashboard()};
+    window.setRequestStatus=async(id,st)=>{try{await api('/api/requests/'+id+'/status',{method:'POST',body:JSON.stringify({status:st})});await refreshRequests();$('#detailModal').classList.add('hidden');renderAllRequests();renderAdminDashboard()}catch(x){alert(x.message)}};
 
-    async function loadWorker(){await refreshRequests();showView('worker-dashboard')}
     function renderWorkerDashboard(){
-      const mine=state.requests.filter(r=>r.workerId===state.user.id);const counts={pending:0,progress:0,approved:0,rejected:0};mine.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
+      const mine=state.requests.filter(workerOwnsRequest);const counts={pending:0,progress:0,approved:0,rejected:0};mine.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
       $('#workerWelcome').textContent='مرحبًا '+state.user.name+'، تابع حالة طلباتك ومهامك';
       $('#workerStats').innerHTML=`<div class="stat"><div class="stat-top">إجمالي طلباتي<span class="stat-icon">☷</span></div><strong>${mine.length}</strong></div><div class="stat"><div class="stat-top">قيد المراجعة<span class="stat-icon" style="background:#fff4d8">◷</span></div><strong>${counts.pending||0}</strong></div><div class="stat"><div class="stat-top">قيد التنفيذ<span class="stat-icon" style="background:#e8efff">↻</span></div><strong>${counts.progress||0}</strong></div><div class="stat"><div class="stat-top">الموافق عليها<span class="stat-icon" style="background:#dcf8ef">✓</span></div><strong>${counts.approved||0}</strong></div>`;
       const rs=[...mine].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
       $('#myRequests').innerHTML=rs.length?rs.map(r=>`<div class="request-card"><div class="request-card-head"><b>${esc(r.title)}</b>${status(r.status)}</div><p>${esc(r.project)} • اليوم: ${esc(r.reportDate||r.dueDate||'—')}</p><p><b>تم إنجازه:</b> ${esc(r.completedWork||r.details||'—').slice(0,120)}</p><p><b>المشكلة:</b> ${esc(r.issue||'—')}</p><p><b>محتاج مساعدة:</b> ${esc(r.needsHelp||'لا')} • <b>منتظر شغلًا:</b> ${esc(r.waitingForWork||'لا')}</p></div>`).join(''):'<div class="empty">لم ترسل أي طلبات بعد</div>';
     }
+
     $('#requestForm').addEventListener('submit',async e=>{
       e.preventDefault();
       const formData=new FormData(e.target);
@@ -349,38 +513,67 @@
       const submitButton=$('#requestForm button[type="submit"]');
       submitButton.disabled=true;
       try{
-        if(state.storageMode==='firebase'){
-          let uploads=[];
-          let requestId='';
-          if(selectedFiles.length){
-            submitButton.textContent='جارٍ تجهيز رفع الملفات...';
-            const signed=await api('/api/uploads/sign',{method:'POST',body:JSON.stringify({files:selectedFiles.map(file=>({name:file.name,relativePath:file.webkitRelativePath||file.name,type:file.type||'application/octet-stream',size:file.size}))})});
-            uploads=signed.uploads;
-            requestId=signed.requestId;
-            for(let i=0;i<selectedFiles.length;i++){
-              submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
-              const response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
-              if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
-            }
+        let uploads=[];
+        let requestId='';
+        if(selectedFiles.length){
+          submitButton.textContent='جارٍ تجهيز رفع الملفات...';
+          const signed=await api('/api/uploads/sign',{method:'POST',body:JSON.stringify({files:selectedFiles.map(file=>({name:file.name,relativePath:file.webkitRelativePath||file.name,type:file.type||'application/octet-stream',size:file.size}))})});
+          uploads=signed.uploads;
+          requestId=signed.requestId;
+          for(let i=0;i<selectedFiles.length;i++){
+            submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
+            const response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
+            if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
           }
-          submitButton.textContent='جارٍ حفظ التقرير...';
-          await api('/api/requests',{method:'POST',body:JSON.stringify({...fields,requestId,attachments:uploads.map(({uploadUrl,...file})=>file)})});
-        }else{
-          const multipart=new FormData();
-          for(const [key,value] of Object.entries(fields))multipart.append(key,value);
-          selectedFiles.forEach((file,index)=>{
-            multipart.append('attachment_'+index+'_relative',file.webkitRelativePath||file.name);
-            multipart.append('attachment_'+index,file,file.webkitRelativePath||file.name);
-          });
-          await api('/api/requests',{method:'POST',body:multipart});
         }
+        submitButton.textContent='جارٍ حفظ التقرير...';
+        await api('/api/requests',{method:'POST',body:JSON.stringify({...fields,requestId,attachments:uploads.map(({uploadUrl,...file})=>file)})});
         e.target.reset();
         await refreshRequests();
-        showView('worker-dashboard');
+        await showView('worker-dashboard',{skipRefresh:true});
       }catch(x){alert(x.message)}
       finally{submitButton.disabled=false;submitButton.textContent='إرسال الطلب'}
     });
-    (async()=>{try{const d=await api('/api/session');if(d.user){state.user=d.user;state.storageMode=d.storageMode||'local';await enterApp()}}catch(_){}})();
+
+    (async()=>{
+      try{
+        serverConfig=await api('/api/config',{skipAuthHeader:true});
+        state.storageReady=Boolean(serverConfig.storageReady);
+        if(!serverConfig.backendReady || !serverConfig.firebaseConfigured){
+          const msgs=[];
+          if(!serverConfig.backendReady) msgs.push('خادم Firebase غير متصل: '+(serverConfig.backendError||'تحقق من متغيرات البيئة'));
+          if(!serverConfig.firebaseConfigured) msgs.push('بيانات Firebase Web App غير مضافة: '+(serverConfig.missingWebConfig||[]).join(', '));
+          showConfigNotice(msgs.join(' — '));
+          $('#loginSubmitBtn').disabled=true;
+          return;
+        }
+        const {fbAuth:auth, onAuthStateChanged, signOut}=await ensureFirebaseClient();
+        const sess=await api('/api/session',{skipAuthHeader:true}).catch(()=>({user:null}));
+        if(sess.user){
+          state.user=sess.user;
+          state.storageMode=sess.storageMode||'firebase';
+          await enterApp();
+          return;
+        }
+        const fbUser=await getCurrentFirebaseUser(auth, onAuthStateChanged);
+        if(fbUser){
+          try{
+            const idToken=await fbUser.getIdToken();
+            const d=await api('/api/login',{method:'POST',headers:{'Authorization':'Bearer '+idToken},body:JSON.stringify({idToken}),skipAuthHeader:true});
+            state.user=d.user;
+            state.storageMode=d.storageMode||'firebase';
+            await enterApp();
+          }catch(err){
+            await signOut(auth).catch(()=>{});
+            const box=$('#loginError');
+            box.textContent=err.message||'تعذر استعادة الجلسة';
+            box.classList.remove('hidden');
+          }
+        }
+      }catch(err){
+        showConfigNotice(err.message||'تعذر تهيئة الاتصال بالخادم');
+      }
+    })();
   </script>
 </body>
 </html>

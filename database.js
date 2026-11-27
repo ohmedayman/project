@@ -24,8 +24,12 @@ function initialAdminEmail() {
 }
 
 function parseServiceAccount(rawValue) {
-  const raw = String(rawValue || "").trim();
+  let raw = String(rawValue || "").trim();
   if (!raw) return null;
+
+  if (/^FIREBASE_SERVICE_ACCOUNT_JSON\s*=/i.test(raw)) {
+    raw = raw.replace(/^FIREBASE_SERVICE_ACCOUNT_JSON\s*=\s*/i, "").trim();
+  }
 
   const candidates = [raw];
   if ((raw.startsWith("'") && raw.endsWith("'")) || (raw.startsWith('"') && raw.endsWith('"'))) {
@@ -33,14 +37,28 @@ function parseServiceAccount(rawValue) {
   }
   if (!raw.startsWith("{")) {
     try {
-      candidates.push(Buffer.from(raw, "base64").toString("utf8").trim());
+      const decoded = Buffer.from(raw, "base64").toString("utf8").trim();
+      if (decoded.startsWith("{")) candidates.push(decoded);
     } catch (_) {}
+  }
+
+  // Handle formatted multi-line JSON or pasted private_key containing literal newlines
+  for (const base of [...candidates]) {
+    if (base.includes("\n") || base.includes("\r")) {
+      candidates.push(
+        base.replace(/"private_key"\s*:\s*"([\s\S]*?)"/g, (_, pk) => `"private_key":"${pk.replace(/\r?\n/g, "\\n")}"`)
+      );
+      candidates.push(base.replace(/\r?\n\s*/g, " "));
+    }
   }
 
   for (const candidate of candidates) {
     try {
-      const parsed = JSON.parse(candidate);
-      if (parsed && typeof parsed === "object") {
+      let parsed = JSON.parse(candidate);
+      if (typeof parsed === "string") {
+        parsed = JSON.parse(parsed);
+      }
+      if (parsed && typeof parsed === "object" && parsed.project_id) {
         if (typeof parsed.private_key === "string") {
           parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
         }

@@ -3,7 +3,6 @@ const path = require("path");
 const crypto = require("crypto");
 
 const DB_FILE = path.join(__dirname, "data.json");
-const WEB_CONFIG_FILE = path.join(__dirname, "firebase-web-config.json");
 
 let firebaseApp = null;
 let firestore = null;
@@ -58,9 +57,8 @@ function normalizeBucketName(value) {
 }
 
 function readLocalWebConfigFile() {
-  if (!fs.existsSync(WEB_CONFIG_FILE)) return {};
   try {
-    const parsed = JSON.parse(fs.readFileSync(WEB_CONFIG_FILE, "utf8"));
+    const parsed = require("./firebase-web-config.json");
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch (_) {
     return {};

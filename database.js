@@ -12,6 +12,7 @@ let requestsCollection = null;
 let sessionsCollection = null;
 let storageBucket = null;
 let activeProjectId = null;
+let initialized = false;
 
 function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
@@ -155,7 +156,7 @@ async function commitBatches(operations) {
 }
 
 async function init() {
-  if (usersCollection && firebaseAuth) return;
+  if (initialized) return;
 
   const hasServiceAccount = Boolean(
     String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim() ||
@@ -211,13 +212,36 @@ async function init() {
     ""
   );
   if (bucketName) {
-    storageBucket = getStorage(firebaseApp).bucket(bucketName);
+    const candidateBucket = getStorage(firebaseApp).bucket(bucketName);
+    try {
+      const [exists] = await candidateBucket.exists();
+      storageBucket = exists ? candidateBucket : null;
+    } catch (_) {
+      storageBucket = null;
+    }
   }
 
-  const [usersSnapshot, requestsSnapshot] = await Promise.all([
-    usersCollection.limit(1).get(),
-    requestsCollection.limit(1).get()
-  ]);
+  let usersSnapshot;
+  let requestsSnapshot;
+  try {
+    [usersSnapshot, requestsSnapshot] = await Promise.all([
+      usersCollection.limit(1).get(),
+      requestsCollection.limit(1).get()
+    ]);
+  } catch (err) {
+    initialized = false;
+    usersCollection = null;
+    requestsCollection = null;
+    sessionsCollection = null;
+    const msg = String(err?.message || "");
+    if (err?.code === 7 || msg.includes("PERMISSION_DENIED") || msg.includes("firestore.googleapis.com")) {
+      throw new Error(`خدمة Cloud Firestore غير مفعلة بعد في مشروع Firebase (${projectId}). افتح Firebase Console → Build → Firestore Database وأنشئ قاعدة البيانات.`);
+    }
+    if (err?.code === 5 || msg.includes("NOT_FOUND")) {
+      throw new Error(`قاعدة بيانات Firestore غير موجودة بعد في مشروع (${projectId}). أنشئها من Firebase Console → Firestore Database.`);
+    }
+    throw err;
+  }
 
   if (usersSnapshot.empty && requestsSnapshot.empty &&
       process.env.FIREBASE_MIGRATE_LOCAL_DATA === "true" &&
@@ -249,6 +273,7 @@ async function init() {
   }
 
   await ensureInitialAdmin();
+  initialized = true;
   console.log(`Firebase Auth & Firestore connected (${projectId})`);
 }
 
@@ -726,8 +751,8 @@ module.exports = {
   verifyUploadedFile,
   getFileDownloadUrl,
   deleteFile,
-  isFirebase: () => Boolean(usersCollection && firebaseAuth),
+  isFirebase: () => initialized,
   hasStorage: () => Boolean(storageBucket),
   projectId: () => activeProjectId,
-  provider: () => usersCollection ? "Firebase Auth + Firestore" + (storageBucket ? " + Storage" : "") : "غير متصل بـ Firebase"
+  provider: () => initialized ? "Firebase Auth + Firestore" + (storageBucket ? " + Storage" : "") : "غير متصل بـ Firebase"
 };

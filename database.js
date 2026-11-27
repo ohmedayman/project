@@ -52,6 +52,7 @@ function parseServiceAccount(rawValue) {
     }
   }
 
+  let lastErr = "";
   for (const candidate of candidates) {
     try {
       let parsed = JSON.parse(candidate);
@@ -64,9 +65,13 @@ function parseServiceAccount(rawValue) {
         }
         return parsed;
       }
-    } catch (_) {}
+      lastErr = "missing project_id";
+    } catch (e) {
+      lastErr = e && e.message ? e.message : "invalid syntax";
+    }
   }
-  throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON");
+  const shape = raw.startsWith("{") ? "json" : (/^[A-Za-z0-9+/=\s]+$/.test(raw) ? "base64" : "text");
+  throw new Error(`FIREBASE_SERVICE_ACCOUNT_JSON غير صالح (النوع: ${shape}، الطول: ${raw.length}، السبب: ${lastErr})`);
 }
 
 function normalizeBucketName(value) {

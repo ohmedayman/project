@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=20"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
     "busboy": "^1.6.0",
     "dotenv": "^16.4.7",
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^13.10.0"
   },
   "scripts": {
     "start": "node server.js",

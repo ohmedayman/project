@@ -3,6 +3,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { Readable } = require("stream");
 const Busboy = require("busboy");
 const database = require("./database");
 
@@ -263,7 +264,7 @@ async function handle(req, res) {
         backendReady,
         backendError,
         storageReady: database.hasStorage(),
-        storageMode: backendReady ? "firebase" : "unconfigured",
+        storageMode: database.getStorageMode(),
         projectId: database.projectId() || webConfig.config?.projectId || null
       });
     }
@@ -282,7 +283,7 @@ async function handle(req, res) {
       return send(
         res,
         200,
-        { user: auth.user ? publicUser(auth.user) : null, storageMode: "firebase" },
+        { user: auth.user ? publicUser(auth.user) : null, storageMode: database.getStorageMode() },
         extraHeaders
       );
     }
@@ -320,7 +321,7 @@ async function handle(req, res) {
       return send(
         res,
         200,
-        { user: safeUser, storageMode: "firebase" },
+        { user: safeUser, storageMode: database.getStorageMode() },
         { "Set-Cookie": `teamflow_sid=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secure}` }
       );
     }
@@ -342,15 +343,61 @@ async function handle(req, res) {
 
     if (pathname === "/api/uploads/sign" && req.method === "POST") {
       if (currentUser.role !== "worker") return send(res, 403, { error: "العاملون فقط يمكنهم رفع الملفات" });
-      if (!database.hasStorage()) return send(res, 400, { error: "الرفع المباشر يتطلب إعداد FIREBASE_STORAGE_BUCKET" });
       const body = await parseBody(req);
-      if (!Array.isArray(body.files) || body.files.length > 500) return send(res, 400, { error: "قائمة الملفات غير صالحة" });
-      const totalSize = body.files.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
-      if (totalSize > 1024 * 1024 * 1024) return send(res, 400, { error: "إجمالي المرفقات يتجاوز 1 جيجا" });
+      const mode = database.getStorageMode();
+      if (!Array.isArray(body.files) || body.files.length === 0 || body.files.length > 500) {
+        return send(res, 400, { error: "قائمة الملفات غير صالحة" });
+      }
       if (body.files.some(file => !file.name || !Number(file.size) || Number(file.size) < 0)) {
         return send(res, 400, { error: "تأكد من اختيار ملفات صالحة" });
       }
+      const totalSize = body.files.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
       const requestId = "req-" + crypto.randomBytes(6).toString("hex");
+
+      if (mode === "firestore") {
+        const MAX_FS_FILE = 4 * 1024 * 1024;
+        const MAX_FS_TOTAL = 20 * 1024 * 1024;
+        const CHUNK_SIZE = 512 * 1024;
+        if (body.files.length > 50) return send(res, 400, { error: "الحد الأقصى في التخزين المجاني هو 50 ملفًا في التقرير" });
+        if (body.files.some(file => Number(file.size) > MAX_FS_FILE)) {
+          return send(res, 400, { error: "الحد الأقصى لحجم الملف الواحد في التخزين المجاني (Firestore) هو 4 ميجابايت — يمكنك تفعيل Vercel Blob المجاني لملفات حتى 1 جيجا" });
+        }
+        if (totalSize > MAX_FS_TOTAL) {
+          return send(res, 400, { error: "إجمالي المرفقات في التخزين المجاني يتجاوز 20 ميجابايت للتقرير" });
+        }
+        const uploads = await Promise.all(body.files.map(file => database.initFirestoreFileUpload({
+          requestId,
+          userId: currentUser.id,
+          name: file.name,
+          relativePath: file.relativePath,
+          type: file.type,
+          size: file.size,
+          totalChunks: Math.max(1, Math.ceil(Number(file.size) / CHUNK_SIZE))
+        })));
+        return send(res, 200, { requestId, storageMode: mode, chunkSize: CHUNK_SIZE, uploads });
+      }
+
+      if (totalSize > 1024 * 1024 * 1024) return send(res, 400, { error: "إجمالي المرفقات يتجاوز 1 جيجا" });
+
+      if (mode === "vercel-blob") {
+        const uploads = body.files.map(file => {
+          const safeName = String(file.name || "attachment")
+            .replace(/[\/\\]/g, "_")
+            .replace(/[^a-zA-Z0-9._\u0600-\u06FF-]/g, "_")
+            .slice(0, 180) || "attachment";
+          const storedName = `veyroai/requests/${currentUser.id}/${requestId}/${crypto.randomBytes(8).toString("hex")}-${safeName}`;
+          return {
+            name: safeName,
+            relativePath: String(file.relativePath || file.name || safeName).slice(0, 1000),
+            storedName,
+            type: file.type || "application/octet-stream",
+            size: Number(file.size) || 0,
+            provider: "vercel-blob"
+          };
+        });
+        return send(res, 200, { requestId, storageMode: mode, uploads });
+      }
+
       const uploads = await Promise.all(body.files.map(file => database.createUploadTarget({
         userId: currentUser.id,
         requestId,
@@ -359,7 +406,30 @@ async function handle(req, res) {
         type: file.type,
         size: file.size
       })));
-      return send(res, 200, { requestId, uploads });
+      return send(res, 200, { requestId, storageMode: "firebase", uploads });
+    }
+
+    if (pathname === "/api/uploads/chunk" && req.method === "POST") {
+      if (currentUser.role !== "worker") return send(res, 403, { error: "العاملون فقط يمكنهم رفع الملفات" });
+      const body = await parseBody(req);
+      if (!body.storedName || body.chunkIndex === undefined || !body.dataBase64) {
+        return send(res, 400, { error: "بيانات جزء الملف غير مكتملة" });
+      }
+      await database.saveFirestoreFileChunk({
+        storedName: body.storedName,
+        userId: currentUser.id,
+        chunkIndex: body.chunkIndex,
+        dataBase64: body.dataBase64
+      });
+      return send(res, 200, { ok: true });
+    }
+
+    if (pathname === "/api/blob/upload" && req.method === "POST") {
+      if (currentUser.role !== "worker") return send(res, 403, { error: "العاملون فقط يمكنهم رفع الملفات" });
+      if (!database.hasVercelBlob()) return send(res, 400, { error: "Vercel Blob غير مفعل" });
+      const body = await parseBody(req);
+      const jsonResponse = await database.handleVercelBlobUpload({ req, body, user: currentUser });
+      return send(res, 200, jsonResponse);
     }
 
     if (pathname === "/api/users" && req.method === "GET") {
@@ -443,21 +513,43 @@ async function handle(req, res) {
 
       if (Array.isArray(body.attachments) && body.attachments.length) {
         const requestId = String(body.requestId || "");
-        const ownerPrefix = `veyroai/requests/${currentUser.id}/${requestId}/`;
-        if (!requestId || body.attachments.some(file => !String(file.storedName || "").startsWith(ownerPrefix))) {
-          return send(res, 400, { error: "مرفق غير صالح لهذا الحساب" });
-        }
+        if (!requestId) return send(res, 400, { error: "معرف التقرير مطلوب للمرفقات" });
         const existingReq = await database.getRequestById(requestId);
         if (existingReq) {
           return send(res, 409, { error: "تم إرسال هذا التقرير بالفعل" });
         }
+        const ownerPrefix = `veyroai/requests/${currentUser.id}/${requestId}/`;
         const verified = await Promise.all(body.attachments.map(async file => {
-          const metadata = await database.verifyUploadedFile(file.storedName);
+          const storedName = String(file.storedName || "");
+          if (file.provider === "firestore" || storedName.startsWith("fsf-")) {
+            return await database.verifyAndCommitFirestoreFile({
+              storedName,
+              userId: currentUser.id,
+              requestId
+            });
+          }
+          if (!storedName.startsWith(ownerPrefix)) {
+            throw new Error("مرفق غير صالح لهذا الحساب");
+          }
+          if (file.provider === "vercel-blob") {
+            const meta = await database.verifyVercelBlob(storedName);
+            return {
+              name: String(file.name || "attachment"),
+              relativePath: String(file.relativePath || file.name || "attachment"),
+              storedName,
+              type: meta.type,
+              size: meta.size,
+              provider: "vercel-blob",
+              blobAccess: file.blobAccess === "public" ? "public" : "private",
+              url: meta.url
+            };
+          }
+          const metadata = await database.verifyUploadedFile(storedName);
           if (!metadata) throw new Error("تعذر العثور على أحد الملفات المرفوعة");
           return {
             name: String(file.name || "attachment"),
             relativePath: String(file.relativePath || file.name || "attachment"),
-            storedName: file.storedName,
+            storedName,
             type: metadata.type,
             size: metadata.size,
             provider: "firebase"
@@ -520,6 +612,34 @@ async function handle(req, res) {
       }
       const attachment = (request.attachments || []).find(a => a.storedName === attachmentMatch[2]);
       if (!attachment) return send(res, 404, { error: "الملف غير موجود" });
+
+      if (attachment.provider === "firestore" || String(attachment.storedName).startsWith("fsf-")) {
+        const fileData = await database.getFirestoreFileStreamData(attachment.storedName);
+        if (!fileData) return send(res, 404, { error: "الملف غير موجود" });
+        const totalSize = fileData.chunks.reduce((s, b) => s + b.length, 0);
+        res.writeHead(200, {
+          "Content-Type": attachment.type || fileData.file.type || "application/octet-stream",
+          "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(attachment.name || fileData.file.name || "attachment")}`,
+          "Content-Length": totalSize,
+          "Cache-Control": "no-store"
+        });
+        for (const chunk of fileData.chunks) {
+          res.write(chunk);
+        }
+        return res.end();
+      }
+
+      if (attachment.provider === "vercel-blob") {
+        const blobRes = await database.getVercelBlobFile(attachment.storedName, attachment.blobAccess || "private");
+        if (!blobRes) return send(res, 404, { error: "الملف غير موجود" });
+        res.writeHead(200, {
+          "Content-Type": attachment.type || blobRes.blob.contentType || "application/octet-stream",
+          "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(attachment.name || "attachment")}`,
+          "Cache-Control": "no-store"
+        });
+        return Readable.fromWeb(blobRes.stream).pipe(res);
+      }
+
       const signedUrl = await database.getFileDownloadUrl(attachment.storedName);
       res.writeHead(302, { Location: signedUrl, "Cache-Control": "no-store" });
       return res.end();

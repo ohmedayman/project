@@ -184,8 +184,8 @@
             <div class="field full"><label>مين يحتاج يساعدك؟ وماذا تحتاج منه؟</label><textarea name="helpNeeded" placeholder="اكتب اسم الشخص المطلوب أو نوع المساعدة؛ اكتب غير مطلوب إذا لا تحتاج مساعدة"></textarea></div>
             <div class="field full"><label>هل أنت منتظر إرسال شغل جديد لتكمل عليه؟ (اختياري)</label><select name="waitingForWork"><option value="لا">لا</option><option value="نعم، منتظر مهام جديدة">نعم، منتظر مهام جديدة</option><option value="نعم، منتظر ردًا على طلب سابق">نعم، منتظر ردًا على طلب سابق</option></select></div>
             <div class="field full"><label>ملاحظات إضافية</label><textarea name="details" placeholder="أي معلومات إضافية تريد إضافتها"></textarea></div>
-            <div class="field full"><label>رفع ملفات أو صور مرفقة <small style="color:var(--muted);font-weight:400">(اختياري — بحد إجمالي 1 جيجا)</small></label><input id="attachmentFiles" name="attachments" type="file" multiple></div>
-            <div class="field full"><label>أو رفع مجلد كامل <small style="color:var(--muted);font-weight:400">(اختياري — يحافظ على أسماء المجلدات وبحد إجمالي 1 جيجا)</small></label><input id="attachmentFolder" name="folder" type="file" multiple webkitdirectory directory></div>
+            <div class="field full"><label>رفع ملفات أو صور مرفقة <small id="fileLimitHint" style="color:var(--muted);font-weight:400">(اختياري — تخزين مجاني)</small></label><input id="attachmentFiles" name="attachments" type="file" multiple></div>
+            <div class="field full"><label>أو رفع مجلد كامل <small id="folderLimitHint" style="color:var(--muted);font-weight:400">(اختياري — يحافظ على أسماء المجلدات)</small></label><input id="attachmentFolder" name="folder" type="file" multiple webkitdirectory directory></div>
           </div><div class="form-actions"><button class="primary" style="width:auto" type="submit">إرسال الطلب</button><button class="secondary" type="button" id="cancelRequest">إلغاء</button></div>
         </form></div>
       </div>
@@ -319,12 +319,25 @@
       $('#sideName').textContent=state.user.name;
       $('#sideRole').textContent=state.user.role==='admin'?'مدير النظام':'عامل';
       $('#avatar').textContent=(state.user.name||'U')[0].toUpperCase();
+      updateStorageHints();
       if(state.user.role==='admin'){
         $('#adminNav').classList.remove('hidden');$('#workerNav').classList.add('hidden');
         await loadAdmin();
       }else{
         $('#adminNav').classList.add('hidden');$('#workerNav').classList.remove('hidden');
         await loadWorker();
+      }
+    }
+
+    function updateStorageHints(){
+      const f=$('#fileLimitHint'), d=$('#folderLimitHint');
+      if(!f||!d)return;
+      if(state.storageMode==='vercel-blob'||state.storageMode==='firebase'){
+        f.textContent='(اختياري — بحد إجمالي 1 جيجا)';
+        d.textContent='(اختياري — يحافظ على أسماء المجلدات وبحد إجمالي 1 جيجا)';
+      }else{
+        f.textContent='(اختياري — تخزين مجاني على Firestore بحد 4 ميجا للملف و20 ميجا للتقرير)';
+        d.textContent='(اختياري — يحافظ على أسماء المجلدات، بحد 4 ميجا للملف و20 ميجا للتقرير)';
       }
     }
 
@@ -506,14 +519,27 @@
       $('#myRequests').innerHTML=rs.length?rs.map(r=>`<div class="request-card"><div class="request-card-head"><b>${esc(r.title)}</b>${status(r.status)}</div><p>${esc(r.project)} • اليوم: ${esc(r.reportDate||r.dueDate||'—')}</p><p><b>تم إنجازه:</b> ${esc(r.completedWork||r.details||'—').slice(0,120)}</p><p><b>المشكلة:</b> ${esc(r.issue||'—')}</p><p><b>محتاج مساعدة:</b> ${esc(r.needsHelp||'لا')} • <b>منتظر شغلًا:</b> ${esc(r.waitingForWork||'لا')}</p></div>`).join(''):'<div class="empty">لم ترسل أي طلبات بعد</div>';
     }
 
+    function arrayBufferToBase64(buffer){
+      const bytes=new Uint8Array(buffer);
+      let binary='';
+      const step=0x8000;
+      for(let i=0;i<bytes.length;i+=step){
+        binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+step));
+      }
+      return btoa(binary);
+    }
+
     $('#requestForm').addEventListener('submit',async e=>{
       e.preventDefault();
       const formData=new FormData(e.target);
       const selectedFiles=[...formData.getAll('attachments'),...formData.getAll('folder')].filter(file=>file instanceof File&&file.size);
+      const isFsMode=state.storageMode==='firestore';
+      const maxTotal=isFsMode?20*1024*1024:1024*1024*1024;
       let total=0;
       for(const file of selectedFiles){
+        if(isFsMode && file.size>4*1024*1024){alert(`حجم الملف (${file.name}) يتجاوز حد التخزين المجاني 4 ميجا`);return;}
         total+=file.size;
-        if(total>1024*1024*1024){alert('إجمالي المرفقات يتجاوز 1 جيجا');return;}
+        if(total>maxTotal){alert(isFsMode?'إجمالي المرفقات في التخزين المجاني يتجاوز 20 ميجا':'إجمالي المرفقات يتجاوز 1 جيجا');return;}
       }
       const fields=Object.fromEntries([...formData.entries()].filter(([key])=>key!=='attachments'&&key!=='folder'));
       const submitButton=$('#requestForm button[type="submit"]');
@@ -526,15 +552,49 @@
           const signed=await api('/api/uploads/sign',{method:'POST',body:JSON.stringify({files:selectedFiles.map(file=>({name:file.name,relativePath:file.webkitRelativePath||file.name,type:file.type||'application/octet-stream',size:file.size}))})});
           uploads=signed.uploads;
           requestId=signed.requestId;
-          for(let i=0;i<selectedFiles.length;i++){
-            submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
-            let response;
-            try{
-              response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
-            }catch(_){
-              throw new Error(`تعذر رفع الملف إلى Firebase Storage (${uploads[i].name}) — تأكد من تطبيق إعدادات CORS على الـ Bucket`);
+          const uploadMode=signed.storageMode||state.storageMode;
+          if(uploadMode==='firestore'){
+            const chunkSize=signed.chunkSize||(512*1024);
+            for(let i=0;i<selectedFiles.length;i++){
+              const file=selectedFiles[i];
+              const target=uploads[i];
+              const totalChunks=target.totalChunks||Math.max(1,Math.ceil(file.size/chunkSize));
+              for(let c=0;c<totalChunks;c++){
+                submitButton.textContent=`جارٍ رفع الملف ${i+1}/${selectedFiles.length} (${c+1}/${totalChunks})...`;
+                const slice=await file.slice(c*chunkSize,Math.min(file.size,(c+1)*chunkSize)).arrayBuffer();
+                await api('/api/uploads/chunk',{method:'POST',body:JSON.stringify({storedName:target.storedName,chunkIndex:c,dataBase64:arrayBufferToBase64(slice)})});
+              }
             }
-            if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
+          }else if(uploadMode==='vercel-blob'){
+            const {upload}=await import('https://esm.sh/@vercel/blob@2.9.0/client');
+            const authHeader=fbAuth?.currentUser?{'Authorization':'Bearer '+await fbAuth.currentUser.getIdToken()}:{};
+            for(let i=0;i<selectedFiles.length;i++){
+              submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
+              const target=uploads[i];
+              let blobAccess='private';
+              try{
+                await upload(target.storedName,selectedFiles[i],{access:'private',handleUploadUrl:'/api/blob/upload',headers:authHeader});
+              }catch(err){
+                if(String(err?.message||'').toLowerCase().includes('public')){
+                  blobAccess='public';
+                  await upload(target.storedName,selectedFiles[i],{access:'public',handleUploadUrl:'/api/blob/upload',headers:authHeader});
+                }else{
+                  throw err;
+                }
+              }
+              target.blobAccess=blobAccess;
+            }
+          }else{
+            for(let i=0;i<selectedFiles.length;i++){
+              submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
+              let response;
+              try{
+                response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
+              }catch(_){
+                throw new Error(`تعذر رفع الملف إلى Firebase Storage (${uploads[i].name}) — تأكد من تطبيق إعدادات CORS على الـ Bucket`);
+              }
+              if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
+            }
           }
         }
         submitButton.textContent='جارٍ حفظ التقرير...';
@@ -550,6 +610,7 @@
       try{
         serverConfig=await api('/api/config',{skipAuthHeader:true});
         state.storageReady=Boolean(serverConfig.storageReady);
+        state.storageMode=serverConfig.storageMode||'firestore';
         if(!serverConfig.backendReady || !serverConfig.firebaseConfigured){
           const msgs=[];
           if(!serverConfig.backendReady) msgs.push('خادم Firebase غير متصل: '+(serverConfig.backendError||'تحقق من متغيرات البيئة'));

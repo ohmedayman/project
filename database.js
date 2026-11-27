@@ -10,6 +10,7 @@ let firebaseAuth = null;
 let usersCollection = null;
 let requestsCollection = null;
 let sessionsCollection = null;
+let filesCollection = null;
 let storageBucket = null;
 let activeProjectId = null;
 let initialized = false;
@@ -204,6 +205,7 @@ async function init() {
   usersCollection = firestore.collection("veyroai_users");
   requestsCollection = firestore.collection("veyroai_requests");
   sessionsCollection = firestore.collection("veyroai_sessions");
+  filesCollection = firestore.collection("veyroai_files");
 
   const webInfo = getPublicFirebaseConfig();
   const bucketName = normalizeBucketName(
@@ -211,7 +213,7 @@ async function init() {
     webInfo.config?.storageBucket ||
     ""
   );
-  if (bucketName) {
+  if (bucketName && process.env.DISABLE_FIREBASE_STORAGE !== "true") {
     const candidateBucket = getStorage(firebaseApp).bucket(bucketName);
     try {
       const [exists] = await candidateBucket.exists();
@@ -233,6 +235,7 @@ async function init() {
     usersCollection = null;
     requestsCollection = null;
     sessionsCollection = null;
+    filesCollection = null;
     const msg = String(err?.message || "");
     if (err?.code === 7 || msg.includes("PERMISSION_DENIED") || msg.includes("firestore.googleapis.com")) {
       throw new Error(`خدمة Cloud Firestore غير مفعلة بعد في مشروع Firebase (${projectId}). افتح Firebase Console → Build → Firestore Database وأنشئ قاعدة البيانات.`);
@@ -725,6 +728,171 @@ async function deleteFile(storagePath) {
   await storageBucket.file(storagePath).delete({ ignoreNotFound: true });
 }
 
+function hasVercelBlob() {
+  return Boolean(
+    String(process.env.BLOB_READ_WRITE_TOKEN || "").trim() ||
+    (String(process.env.VERCEL_OIDC_TOKEN || "").trim() && String(process.env.BLOB_STORE_ID || "").trim())
+  );
+}
+
+function getStorageMode() {
+  if (!initialized) return "unconfigured";
+  if (hasVercelBlob()) return "vercel-blob";
+  if (storageBucket) return "firebase";
+  return "firestore";
+}
+
+function sanitizeFileName(name) {
+  return String(name || "attachment")
+    .replace(/[\/\\]/g, "_")
+    .replace(/[^a-zA-Z0-9._\u0600-\u06FF-]/g, "_")
+    .slice(0, 180) || "attachment";
+}
+
+async function initFirestoreFileUpload({ requestId, userId, name, relativePath, type, size, totalChunks }) {
+  if (!filesCollection) throw new Error("Firestore غير متصل");
+  const safeName = sanitizeFileName(name);
+  const storedName = "fsf-" + crypto.randomBytes(10).toString("hex");
+  const safeRelative = String(relativePath || safeName).slice(0, 1000);
+  const contentType = String(type || "application/octet-stream").slice(0, 150);
+  const doc = {
+    id: storedName,
+    requestId: String(requestId),
+    workerId: String(userId),
+    name: safeName,
+    relativePath: safeRelative,
+    type: contentType,
+    size: Number(size) || 0,
+    totalChunks: Number(totalChunks) || 1,
+    status: "uploading",
+    provider: "firestore",
+    createdAt: new Date().toISOString()
+  };
+  await filesCollection.doc(storedName).set(doc);
+  return {
+    name: safeName,
+    relativePath: safeRelative,
+    storedName,
+    type: contentType,
+    size: doc.size,
+    totalChunks: doc.totalChunks,
+    provider: "firestore"
+  };
+}
+
+async function saveFirestoreFileChunk({ storedName, userId, chunkIndex, dataBase64 }) {
+  if (!filesCollection) throw new Error("Firestore غير متصل");
+  const fileRef = filesCollection.doc(String(storedName));
+  const fileSnap = await fileRef.get();
+  if (!fileSnap.exists) throw new Error("ملف الرفع غير موجود");
+  const fileDoc = fileSnap.data();
+  if (fileDoc.workerId !== String(userId)) throw new Error("غير مصرح برفع أجزاء لهذا الملف");
+  if (fileDoc.status === "committed") throw new Error("تم تأكيد هذا الملف بالفعل");
+  const idx = Number(chunkIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= fileDoc.totalChunks) {
+    throw new Error("رقم جزء الملف غير صالح");
+  }
+  const buf = Buffer.from(String(dataBase64 || ""), "base64");
+  if (!buf.length || buf.length > 750 * 1024) {
+    throw new Error("حجم جزء الملف يتجاوز الحد المسموح");
+  }
+  await fileRef.collection("chunks").doc(String(idx).padStart(6, "0")).set({
+    index: idx,
+    data: buf.toString("base64")
+  });
+}
+
+async function verifyAndCommitFirestoreFile({ storedName, userId, requestId }) {
+  if (!filesCollection) throw new Error("Firestore غير متصل");
+  const fileRef = filesCollection.doc(String(storedName));
+  const fileSnap = await fileRef.get();
+  if (!fileSnap.exists) throw new Error("تعذر العثور على أحد الملفات المرفوعة");
+  const fileDoc = fileSnap.data();
+  if (fileDoc.workerId !== String(userId) || fileDoc.requestId !== String(requestId)) {
+    throw new Error("مرفق غير صالح لهذا الحساب");
+  }
+  const chunksSnap = await fileRef.collection("chunks").get();
+  if (chunksSnap.size !== fileDoc.totalChunks) {
+    throw new Error(`لم تكتمل أجزاء الملف: ${fileDoc.name}`);
+  }
+  let actualSize = 0;
+  chunksSnap.forEach(doc => {
+    const data = doc.data()?.data;
+    if (data) actualSize += Buffer.from(data, "base64").length;
+  });
+  await fileRef.update({ status: "committed", actualSize, updatedAt: new Date().toISOString() });
+  return {
+    name: fileDoc.name,
+    relativePath: fileDoc.relativePath || fileDoc.name,
+    storedName,
+    type: fileDoc.type || "application/octet-stream",
+    size: actualSize || fileDoc.size,
+    provider: "firestore"
+  };
+}
+
+async function getFirestoreFileStreamData(storedName) {
+  if (!filesCollection) throw new Error("Firestore غير متصل");
+  const fileRef = filesCollection.doc(String(storedName));
+  const fileSnap = await fileRef.get();
+  if (!fileSnap.exists) return null;
+  const fileDoc = fileSnap.data();
+  const chunksSnap = await fileRef.collection("chunks").get();
+  const chunks = chunksSnap.docs
+    .map(doc => doc.data())
+    .sort((a, b) => a.index - b.index)
+    .map(c => Buffer.from(String(c.data || ""), "base64"));
+  return { file: fileDoc, chunks };
+}
+
+async function handleVercelBlobUpload({ req, body, user }) {
+  const { handleUpload } = require("@vercel/blob/client");
+  const protocol = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+  const host = req.headers.host || "localhost:3000";
+  const webRequest = new Request(`${protocol}://${host}${req.url || "/api/blob/upload"}`, {
+    method: req.method || "POST",
+    headers: req.headers,
+    body: JSON.stringify(body)
+  });
+
+  return await handleUpload({
+    body,
+    request: webRequest,
+    onBeforeGenerateToken: async pathname => {
+      const cleanPath = String(pathname || "").replace(/^\/+/, "");
+      const requiredPrefix = `veyroai/requests/${user.id}/`;
+      if (!cleanPath.startsWith(requiredPrefix)) {
+        throw new Error("مسار الملف غير مصرح لهذا الحساب");
+      }
+      return {
+        addRandomSuffix: false,
+        maximumSizeInBytes: 1024 * 1024 * 1024
+      };
+    }
+  });
+}
+
+async function verifyVercelBlob(storedName) {
+  const { head } = require("@vercel/blob");
+  const meta = await head(storedName);
+  return {
+    size: Number(meta.size) || 0,
+    type: meta.contentType || "application/octet-stream",
+    url: meta.url
+  };
+}
+
+async function getVercelBlobFile(storedName, preferredAccess = "private") {
+  const { get } = require("@vercel/blob");
+  try {
+    const res = await get(storedName, { access: preferredAccess });
+    if (res && res.statusCode === 200) return res;
+  } catch (_) {}
+  const fallbackAccess = preferredAccess === "private" ? "public" : "private";
+  const res = await get(storedName, { access: fallbackAccess });
+  return res && res.statusCode === 200 ? res : null;
+}
+
 module.exports = {
   init,
   getPublicFirebaseConfig,
@@ -751,8 +919,23 @@ module.exports = {
   verifyUploadedFile,
   getFileDownloadUrl,
   deleteFile,
+  initFirestoreFileUpload,
+  saveFirestoreFileChunk,
+  verifyAndCommitFirestoreFile,
+  getFirestoreFileStreamData,
+  handleVercelBlobUpload,
+  verifyVercelBlob,
+  getVercelBlobFile,
+  hasVercelBlob,
+  getStorageMode,
   isFirebase: () => initialized,
-  hasStorage: () => Boolean(storageBucket),
+  hasStorage: () => initialized,
   projectId: () => activeProjectId,
-  provider: () => initialized ? "Firebase Auth + Firestore" + (storageBucket ? " + Storage" : "") : "غير متصل بـ Firebase"
+  provider: () => {
+    if (!initialized) return "غير متصل بـ Firebase";
+    const mode = getStorageMode();
+    if (mode === "vercel-blob") return "Firebase Auth + Firestore + Vercel Blob (مجاني)";
+    if (mode === "firebase") return "Firebase Auth + Firestore + Firebase Storage";
+    return "Firebase Auth + Firestore (تخزين ملفات مجاني في Firestore)";
+  }
 };

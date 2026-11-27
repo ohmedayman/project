@@ -1,0 +1,17 @@
+{
+  "name": "teamflow-project-management",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "dotenv": "^16.4.7",
+    "firebase-admin": "^14.5.1"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check database.js && node --check \"api/[...path].js\""
+  }
+}

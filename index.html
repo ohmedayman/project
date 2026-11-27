@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeyroAI | إدارة المشاريع (نسخة رقم 1.0.0)</title>
+  <style>
+    :root {
+      --navy:#17243d; --navy-2:#101b30; --blue:#4d74ff; --cyan:#61d6c8;
+      --bg:#f3f5f9; --card:#fff; --text:#1e293b; --muted:#718096;
+      --line:#e7ebf2; --green:#20b486; --orange:#f5a524; --red:#e95c67;
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--text)}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    .hidden{display:none!important}
+    .login-page{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;background:var(--navy)}
+    .login-art{position:relative;overflow:hidden;padding:58px 72px;color:#fff;
+      background:radial-gradient(circle at 78% 20%,rgba(97,214,200,.24),transparent 22%),linear-gradient(135deg,#1b2b49,#10182b)}
+    .brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+    .brand-mark{width:42px;height:42px;border-radius:12px;background:var(--cyan);display:grid;place-items:center;color:#163044}
+    .login-art h1{font-size:52px;line-height:1.15;margin:125px 0 18px;max-width:560px}
+    .login-art p{color:#bfc9db;font-size:18px;max-width:530px;line-height:1.9}
+    .powered-by{position:absolute;right:72px;bottom:44px;color:#9eabc1;font-size:13px;letter-spacing:.5px}
+    .art-icons{position:absolute;left:54px;bottom:44px;display:flex;gap:12px}
+    .art-icons i{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-style:normal}
+    .login-box{background:#fff;display:flex;align-items:center;justify-content:center;padding:40px}
+    .login-card{width:min(420px,100%)}
+    .login-card h2{font-size:32px;margin:0 0 8px}
+    .login-card>p{color:var(--muted);margin:0 0 32px}
+    .field{margin-bottom:18px}
+    .field label{display:block;margin-bottom:8px;font-size:14px;font-weight:700}
+    .field input,.field textarea,.field select{width:100%;border:1px solid #dfe4ed;border-radius:10px;padding:13px 14px;background:#fff;outline:none}
+    .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,116,255,.1)}
+    .field textarea{min-height:110px;resize:vertical}
+    .primary{width:100%;border:0;border-radius:10px;padding:13px 18px;background:var(--blue);color:#fff;font-weight:800}
+    .primary:hover{background:#3e64df}
+    .error-box{background:#fff1f2;color:#aa2633;border:1px solid #fecdd3;border-radius:8px;padding:10px 12px;margin-top:12px;font-size:13px}
+    .app{display:flex;min-height:100vh}
+    .sidebar{width:248px;background:var(--navy);color:#fff;padding:24px 18px;position:fixed;inset:0 auto 0 0}
+    [dir="rtl"] .sidebar{right:0;left:auto}
+    .side-brand{display:flex;align-items:center;gap:10px;font-weight:800;padding:0 10px 24px}
+    .side-nav{display:grid;gap:6px}
+    .nav-btn{border:0;background:transparent;color:#abb7c9;text-align:right;border-radius:9px;padding:12px 14px;display:flex;align-items:center;gap:11px;font-weight:650}
+    .nav-btn.active,.nav-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+    .nav-btn .icon{width:20px;text-align:center}
+    .sidebar-foot{position:absolute;bottom:20px;right:18px;left:18px}
+    .user-chip{display:flex;align-items:center;gap:10px;padding:12px 8px;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+    .avatar{width:38px;height:38px;border-radius:10px;background:var(--cyan);color:#173248;display:grid;place-items:center;font-weight:900}
+    .logout{border:0;background:transparent;color:#abb7c9;width:38px;margin-right:auto}
+    [dir="rtl"] .logout{margin-right:auto;margin-left:0}
+    .main{margin-right:248px;width:calc(100% - 248px);padding:28px 34px}
+    [dir="ltr"] .main{margin-right:0;margin-left:248px}
+    .top-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .top-head h1{font-size:26px;margin:0 0 4px}
+    .top-head p{color:var(--muted);margin:0;font-size:14px}
+    .top-action{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:11px 16px;font-weight:800}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+    .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+    .stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+    .stat-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#edf1ff}
+    .stat strong{display:block;font-size:29px;margin-top:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+    .card-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+    .card-head h3{margin:0;font-size:16px}
+    .toolbar{display:flex;gap:10px;align-items:center}
+    .search{border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:210px}
+    table{width:100%;border-collapse:collapse}
+    th{color:var(--muted);font-size:12px;text-align:right;padding:12px 20px;border-bottom:1px solid var(--line)}
+    td{padding:14px 20px;border-bottom:1px solid var(--line);font-size:13px}
+    tr:last-child td{border-bottom:0}
+    .status{display:inline-flex;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800}
+    .status.pending{background:#fff4d8;color:#9a6810}.status.approved{background:#dcf8ef;color:#16775b}
+    .status.rejected{background:#ffe4e6;color:#b33b47}.status.progress{background:#e8efff;color:#4160bb}
+    .row-action{border:0;background:#f1f4f9;border-radius:7px;padding:7px 10px;color:#526175}
+    .empty{padding:42px;text-align:center;color:var(--muted)}
+    .modal-backdrop{position:fixed;z-index:20;inset:0;background:rgba(15,23,42,.48);display:grid;place-items:center;padding:20px}
+    .modal{width:min(620px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:24px}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .modal-head h2{margin:0;font-size:20px}.close{border:0;background:#eef1f6;border-radius:8px;width:34px;height:34px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+    .full{grid-column:1/-1}
+    .form-actions{display:flex;gap:10px;margin-top:8px}
+    .secondary{border:1px solid var(--line);background:#fff;border-radius:9px;padding:12px 16px;font-weight:700}
+    .worker-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:18px}
+    .request-card{padding:16px;border:1px solid var(--line);border-radius:11px;margin-bottom:10px}
+    .request-card-head{display:flex;justify-content:space-between;margin-bottom:8px}
+    .request-card p{margin:5px 0;color:var(--muted);font-size:13px}
+    @media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}.worker-layout{grid-template-columns:1fr}}
+    @media(max-width:760px){
+      .login-page{grid-template-columns:1fr}.login-art{display:none}.login-box{padding:24px}
+      .sidebar{width:70px;padding:18px 10px}.side-brand span,.nav-btn span:last-child,.user-chip div,.user-chip strong{display:none}
+      .nav-btn{justify-content:center}.sidebar-foot{right:10px;left:10px}.logout{margin:0 auto}
+      .main{margin-right:70px;width:calc(100% - 70px);padding:20px 14px}.stats{grid-template-columns:1fr 1fr}.toolbar{display:none}
+      table th:nth-child(3),table td:nth-child(3),table th:nth-child(5),table td:nth-child(5){display:none}
+      th,td{padding:11px 10px}.top-head{align-items:flex-start}.top-action{font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <section id="loginPage" class="login-page">
+    <div class="login-art">
+      <div class="brand"><div class="brand-mark">V</div> VeyroAI <span style="font-size:12px;font-weight:500;background:rgba(255,255,255,.12);padding:3px 9px;border-radius:6px;color:#cbd5e1">نسخة رقم 1.0.0</span></div>
+      <h1>نظام إدارة فريقك ومشاريعك</h1>
+      <p>تابع تقدم العاملين، راجع طلباتهم واتخذ القرارات المناسبة من مكان واحد وفي وقت واحد.</p>
+      <div class="powered-by">POWERED BY Mohamed Ayman | نسخة رقم 1.0.0</div>
+      <div class="art-icons"><i>●</i><i>◆</i><i>▲</i><i>■</i></div>
+    </div>
+    <div class="login-box">
+      <form id="loginForm" class="login-card">
+        <h2>مرحبًا بك</h2>
+        <p>سجّل الدخول إلى حسابك للمتابعة</p>
+        <div class="field"><label>البريد الإلكتروني</label><input id="loginEmail" type="email" required placeholder="name@company.com"></div>
+        <div class="field"><label>كلمة المرور</label><input id="loginPassword" type="password" required placeholder="••••••••"></div>
+        <button class="primary" type="submit">تسجيل الدخول</button>
+        <div id="loginError" class="error-box hidden"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="side-brand"><div class="brand-mark">V</div><div><span>VeyroAI</span><span style="display:block;font-size:11px;color:#abb7c9;font-weight:normal">نسخة رقم 1.0.0</span></div></div>
+      <nav class="side-nav" id="adminNav">
+        <button class="nav-btn active" data-view="dashboard"><b class="icon">▦</b><span>لوحة التحكم</span></button>
+        <button class="nav-btn" data-view="requests"><b class="icon">☷</b><span>الطلبات</span></button>
+        <button class="nav-btn" data-view="workers"><b class="icon">♟</b><span>العاملون</span></button>
+        <button class="nav-btn" data-view="files"><b class="icon">▰</b><span>الملفات</span></button>
+      </nav>
+      <nav class="side-nav hidden" id="workerNav">
+        <button class="nav-btn active" data-view="worker-dashboard"><b class="icon">▦</b><span>الرئيسية</span></button>
+        <button class="nav-btn" data-view="worker-form"><b class="icon">＋</b><span>طلب جديد</span></button>
+        <button class="nav-btn" data-view="worker-files"><b class="icon">▰</b><span>ملفاتي</span></button>
+      </nav>
+      <div class="sidebar-foot"><div class="user-chip"><div class="avatar" id="avatar">A</div><div><strong id="sideName"></strong><br><small id="sideRole"></small></div><button id="logoutBtn" class="logout" title="تسجيل الخروج">⇥</button></div></div>
+    </aside>
+    <main class="main">
+      <div id="dashboardView">
+        <div class="top-head"><div><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSubtitle">نظرة عامة على حالة الفريق والطلبات</p></div><button class="top-action admin-only" id="addWorkerTop">＋ إضافة عامل</button></div>
+        <div class="stats" id="stats"></div>
+        <div class="card"><div class="card-head"><h3>آخر الطلبات</h3><button class="row-action" id="showAllRequests">عرض الكل</button></div><div id="recentRequests"></div></div>
+      </div>
+      <div id="requestsView" class="hidden">
+        <div class="top-head"><div><h1>الطلبات الواردة</h1><p>راجع الطلبات واتخذ القرار المناسب</p></div></div>
+        <div class="card"><div class="card-head"><h3>جميع الطلبات</h3><div class="toolbar"><input id="requestSearch" class="search" placeholder="بحث بالعنوان أو العامل"><select id="statusFilter" class="search" style="min-width:130px"><option value="">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="progress">قيد التنفيذ</option><option value="approved">تمت الموافقة</option><option value="rejected">مرفوض</option></select></div></div><div id="allRequests"></div></div>
+      </div>
+      <div id="workersView" class="hidden">
+        <div class="top-head"><div><h1>الحسابات والصلاحيات</h1><p>إدارة العاملين والمديرين المصرح لهم</p></div><button class="top-action" id="addWorkerBtn">＋ إضافة حساب</button></div>
+        <div class="card" style="margin-bottom:16px"><div class="card-head"><h3>العاملون المسجلون</h3></div><div id="workersTable"></div></div>
+        <div class="card"><div class="card-head"><h3>حسابات الأدمن</h3></div><div id="adminsTable"></div></div>
+      </div>
+      <div id="filesView" class="hidden">
+        <div class="top-head"><div><h1>الملفات المرفقة</h1><p>جميع ملفات ومجلدات العاملين المرفوعة للتقارير</p></div></div>
+        <div class="card"><div class="card-head"><h3>مكتبة المرفقات</h3><input id="fileSearch" class="search" placeholder="بحث بالملف أو العامل"></div><div id="filesTable"></div></div>
+      </div>
+      <div id="workerDashboardView" class="hidden">
+        <div class="top-head"><div><h1>مساحة العمل</h1><p id="workerWelcome"></p></div><button class="top-action" id="newRequestBtn">＋ طلب جديد</button></div>
+        <div class="stats" id="workerStats"></div>
+        <div class="worker-layout"><div class="card"><div class="card-head"><h3>طلباتي</h3></div><div id="myRequests"></div></div><div class="card"><div class="card-head"><h3>إرشادات سريعة</h3></div><div style="padding:18px;color:var(--muted);font-size:13px;line-height:2">• اكتب تفاصيل واضحة ومحددة.<br>• حدّد موعد التسليم المتوقع.<br>• يمكنك تعديل الطلب قبل قبول المدير له.</div></div></div>
+      </div>
+      <div id="workerFilesView" class="hidden">
+        <div class="top-head"><div><h1>ملفاتي المرفوعة</h1><p>الملفات والمجلدات المرفقة بتقاريرك</p></div></div>
+        <div class="card"><div class="card-head"><h3>مرفقاتي</h3></div><div id="workerFilesTable"></div></div>
+      </div>
+      <div id="workerFormView" class="hidden">
+        <div class="top-head"><div><h1>إرسال طلب جديد</h1><p>أرسل متطلباتك أو تقرير تقدمك للإدارة</p></div></div>
+        <div class="card" style="padding:22px"><form id="requestForm">
+          <div class="form-grid">
+            <div class="field"><label>الاسم الكامل</label><input name="workerName" placeholder="يُملأ تلقائيًا من حسابك"></div>
+            <div class="field"><label>الرقم التعريفي / رقم الطالب (اختياري)</label><input name="studentId" placeholder="مثال: 20261234"></div>
+            <div class="field full"><label>عنوان التقرير أو المهمة</label><input name="title" required placeholder="مثال: تقرير تقدم المشروع"></div>
+            <div class="field"><label>نوع التقرير (اختياري)</label><select name="type"><option value="report">تقرير تقدم</option><option value="task">مهمة جديدة</option><option value="issue">مشكلة أو عطل</option><option value="leave">طلب إجازة</option></select></div>
+            <div class="field"><label>الأولوية (اختياري)</label><select name="priority"><option value="medium">متوسطة</option><option value="high">عالية</option><option value="low">منخفضة</option></select></div>
+            <div class="field"><label>المشروع (اختياري)</label><input name="project" placeholder="اسم المشروع"></div>
+            <div class="field"><label>اليوم والتاريخ</label><input name="dueDate" type="date" required></div>
+            <div class="field full"><label>إيه اللي أنجزته؟ (اختياري)</label><textarea name="completedWork" placeholder="اذكر المهام والأجزاء التي أنهيتها بالتفصيل"></textarea></div>
+            <div class="field full"><label>الجزئية التي ما زلت تعمل عليها أو واقف عندها (اختياري)</label><textarea name="inProgressWork" placeholder="اذكر الجزء الحالي أو الموضع الذي توقف عنده"></textarea></div>
+            <div class="field full"><label>ما هي المشكلة التي واجهتك؟ (اختياري)</label><textarea name="issue" placeholder="اكتب المشكلة أو العائق بالتفصيل"></textarea></div>
+            <div class="field"><label>هل تم حل المشكلة؟ (اختياري)</label><select name="issueResolved"><option value="">لم يتم التحديد</option><option value="نعم، تم حلها">نعم، تم حلها</option><option value="تم حل بعضها">تم حل بعضها</option><option value="لا، لم تُحل بعد">لا، لم تُحل بعد</option><option value="لا توجد مشكلة">لا توجد مشكلة</option></select></div>
+            <div class="field"><label>هل تحتاج إلى مساعدة؟ (اختياري)</label><select name="needsHelp"><option value="لا">لا</option><option value="نعم">نعم</option></select></div>
+            <div class="field full"><label>مين يحتاج يساعدك؟ وماذا تحتاج منه؟</label><textarea name="helpNeeded" placeholder="اكتب اسم الشخص المطلوب أو نوع المساعدة؛ اكتب غير مطلوب إذا لا تحتاج مساعدة"></textarea></div>
+            <div class="field full"><label>هل أنت منتظر إرسال شغل جديد لتكمل عليه؟ (اختياري)</label><select name="waitingForWork"><option value="لا">لا</option><option value="نعم، منتظر مهام جديدة">نعم، منتظر مهام جديدة</option><option value="نعم، منتظر ردًا على طلب سابق">نعم، منتظر ردًا على طلب سابق</option></select></div>
+            <div class="field full"><label>ملاحظات إضافية</label><textarea name="details" placeholder="أي معلومات إضافية تريد إضافتها"></textarea></div>
+            <div class="field full"><label>رفع ملفات أو صور مرفقة <small style="color:var(--muted);font-weight:400">(اختياري — بحد إجمالي 1 جيجا)</small></label><input id="attachmentFiles" name="attachments" type="file" multiple></div>
+            <div class="field full"><label>أو رفع مجلد كامل <small style="color:var(--muted);font-weight:400">(اختياري — يحافظ على أسماء المجلدات وبحد إجمالي 1 جيجا)</small></label><input id="attachmentFolder" name="folder" type="file" multiple webkitdirectory directory></div>
+          </div><div class="form-actions"><button class="primary" style="width:auto" type="submit">إرسال الطلب</button><button class="secondary" type="button" id="cancelRequest">إلغاء</button></div>
+        </form></div>
+      </div>
+    </main>
+  </section>
+  <div id="workerModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h2>إضافة حساب جديد</h2><button class="close" data-close="workerModal">×</button></div><form id="workerForm" class="form-grid"><div class="field full"><label>الاسم الكامل</label><input name="name" required></div><div class="field full"><label>البريد الإلكتروني</label><input name="email" type="email" required></div><div class="field full"><label>كلمة المرور المؤقتة</label><input name="password" type="text" minlength="6" required></div><div class="field full"><label>نوع الحساب والصلاحية</label><select name="role" required><option value="worker">عامل</option><option value="admin">أدمن</option></select></div><div class="form-actions full"><button class="primary" style="width:auto" type="submit">حفظ الحساب</button><button type="button" class="secondary" data-close="workerModal">إلغاء</button></div></form></div></div>
+  <div id="detailModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h2 id="detailTitle">تفاصيل الطلب</h2><button class="close" data-close="detailModal">×</button></div><div id="detailBody"></div></div></div>
+  <script>
+    const state={user:null,requests:[],workers:[],admins:[],storageMode:'local'};
+    const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+    async function api(path,options={}){const isForm=options.body instanceof FormData;const r=await fetch(path,{...options,headers:isForm?(options.headers||{}):{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'حدث خطأ في الخادم');return d}
+    function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function fmt(v){return v?new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'—'}
+    function status(s){const x={pending:['بانتظار المراجعة','pending'],progress:['قيد التنفيذ','progress'],approved:['تمت الموافقة','approved'],rejected:['مرفوض','rejected']};return `<span class="status ${x[s]?.[1]||'pending'}">${x[s]?.[0]||s}</span>`}
+    function typeName(t){return {task:'مهمة جديدة',report:'تقرير تقدم',issue:'مشكلة أو عطل',leave:'طلب إجازة'}[t]||t}
+
+    $('#loginForm').addEventListener('submit',async e=>{
+      e.preventDefault();const err=$('#loginError');err.classList.add('hidden');
+      try{const d=await api('/api/login',{method:'POST',body:JSON.stringify({email:$('#loginEmail').value.trim(),password:$('#loginPassword').value})});state.user=d.user;state.storageMode=d.storageMode||'local';await enterApp()}catch(x){err.textContent=x.message;err.classList.remove('hidden')}
+    });
+    async function enterApp(){
+      $('#loginPage').classList.add('hidden');$('#app').classList.remove('hidden');
+      $('#sideName').textContent=state.user.name;$('#sideRole').textContent=state.user.role==='admin'?'مدير النظام':'عامل';$('#avatar').textContent=state.user.name[0].toUpperCase();
+      if(state.user.role==='admin'){$('#adminNav').classList.remove('hidden');$('#workerNav').classList.add('hidden');await loadAdmin()}
+      else{$('#adminNav').classList.add('hidden');$('#workerNav').classList.remove('hidden');await loadWorker()}
+    }
+    $('#logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});state.user=null;$('#app').classList.add('hidden');$('#loginPage').classList.remove('hidden')};
+    async function loadAdmin(){await Promise.all([refreshRequests(),refreshWorkers()]);showView('dashboard')}
+    async function refreshRequests(){state.requests=(await api('/api/requests')).requests}
+    async function refreshWorkers(){
+      state.workers=(await api('/api/users?role=worker')).users;
+      state.admins=(await api('/api/users?role=admin')).users;
+    }
+    function showView(view){
+      const viewIds={dashboard:'dashboardView',requests:'requestsView',workers:'workersView',files:'filesView','worker-dashboard':'workerDashboardView','worker-form':'workerFormView','worker-files':'workerFilesView'};
+      Object.values(viewIds).forEach(id=>$('#'+id)?.classList.add('hidden'));
+      const el=$('#'+viewIds[view]);if(el)el.classList.remove('hidden');
+      if(view==='worker-form'){
+        const dateInput=$('#requestForm input[name="dueDate"]');
+        if(dateInput&&!dateInput.value){
+          dateInput.value=new Date().toISOString().slice(0,10);
+        }
+        $('#requestForm input[name="workerName"]').value=$('#requestForm input[name="workerName"]').value||state.user?.name||'';
+      }
+      $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+      if(view==='dashboard')renderAdminDashboard();
+      if(view==='requests')renderAllRequests();
+      if(view==='workers')renderWorkers();
+      if(view==='files')renderFiles();
+      if(view==='worker-files')renderWorkerFiles();
+      if(view==='worker-dashboard')renderWorkerDashboard();
+    }
+    $$('.nav-btn').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+    $('#showAllRequests').onclick=()=>showView('requests');$('#newRequestBtn').onclick=()=>showView('worker-form');
+    $('#cancelRequest').onclick=()=>showView('worker-dashboard');
+    $('#addWorkerBtn').onclick=$('#addWorkerTop').onclick=()=>$('#workerModal').classList.remove('hidden');
+    $$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.add('hidden'));
+
+    function table(html){return html||'<div class="empty">لا توجد بيانات لعرضها</div>'}
+    function renderAdminDashboard(){
+      const counts={pending:0,progress:0,approved:0,rejected:0};state.requests.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
+      $('#stats').innerHTML=`
+        <div class="stat"><div class="stat-top">إجمالي الطلبات<span class="stat-icon">☷</span></div><strong>${state.requests.length}</strong></div>
+        <div class="stat"><div class="stat-top">بانتظار المراجعة<span class="stat-icon" style="background:#fff4d8">◷</span></div><strong>${counts.pending||0}</strong></div>
+        <div class="stat"><div class="stat-top">قيد التنفيذ<span class="stat-icon" style="background:#e8efff">↻</span></div><strong>${counts.progress||0}</strong></div>
+        <div class="stat"><div class="stat-top">العاملون النشطون<span class="stat-icon" style="background:#dcf8ef">♟</span></div><strong>${state.workers.length}</strong></div>`;
+      renderRecent();
+    }
+    function renderRecent(){
+      const rs=[...state.requests].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,6);
+      if (!rs.length) {
+        $('#recentRequests').innerHTML='<div class="empty">لا توجد طلبات بعد</div>';
+        return;
+      }
+      $('#recentRequests').innerHTML=`<table><thead><tr><th>الطلب</th><th>العامل</th><th>النوع</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.title)}</b></td><td>${esc(r.workerName)}</td><td>${typeName(r.type)}</td><td>${status(r.status)}</td><td>${fmt(r.createdAt)}</td></tr>`).join('')}</tbody></table>`;
+    }
+    function renderAllRequests(){
+      const q=$('#requestSearch').value?.trim().toLowerCase()||'';const filter=$('#statusFilter').value||'';
+      let rs=[...state.requests].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));rs=rs.filter(r=>(!q||(r.title+r.workerName+r.project).toLowerCase().includes(q))&&(!filter||r.status===filter));
+      if (!rs.length) {
+        $('#allRequests').innerHTML='<div class="empty">لا توجد طلبات مطابقة للبحث</div>';
+        return;
+      }
+      $('#allRequests').innerHTML=`<table><thead><tr><th>الطلب</th><th>العامل</th><th>الأولوية</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.title)}</b><br><small>${esc(r.project)}</small></td><td>${esc(r.workerName)}</td><td>${r.priority==='high'?'عالية':r.priority==='low'?'منخفضة':'متوسطة'}</td><td>${status(r.status)}</td><td>${fmt(r.createdAt)}</td><td><button class="row-action" onclick="openDetail('${r.id}')">عرض</button></td></tr>`).join('')}</tbody></table>`;
+    }
+    $('#requestSearch').oninput=renderAllRequests;$('#statusFilter').onchange=renderAllRequests;
+    function renderWorkers(){
+      if (!state.workers.length) {
+        $('#workersTable').innerHTML='<div class="empty">لا يوجد عاملون مسجلون بعد</div>';
+        return;
+      }
+      $('#workersTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>تاريخ الإضافة</th><th></th></tr></thead><tbody>${state.workers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status approved">${u.active?'نشط':'موقوف'}</span></td><td>${fmt(u.createdAt)}</td><td><button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button></td></tr>`).join('')}</tbody></table>`;
+      if(!state.admins.length){
+        $('#adminsTable').innerHTML='<div class="empty">لا توجد حسابات أدمن إضافية</div>';
+      }else{
+        $('#adminsTable').innerHTML=`<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>الصلاحية</th><th></th></tr></thead><tbody>${state.admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="status ${u.active?'approved':'rejected'}">${u.active?'نشط':'موقوف'}</span></td><td><span class="status progress">أدمن كامل</span></td><td>${u.id==='admin-1'?'<span class="status approved">الحساب الرئيسي</span>':`<button class="row-action" onclick="toggleWorker('${u.id}')">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('')}</tbody></table>`;
+      }
+    }
+    function formatSize(bytes){
+      if(!bytes)return '0 KB';
+      if(bytes>=1024*1024*1024)return (bytes/(1024*1024*1024)).toFixed(2)+' GB';
+      if(bytes>=1024*1024)return (bytes/(1024*1024)).toFixed(2)+' MB';
+      return Math.max(1,Math.ceil(bytes/1024))+' KB';
+    }
+    function renderFiles(){
+      const q=$('#fileSearch')?.value?.trim().toLowerCase()||'';
+      const rows=[];
+      state.requests.forEach(r=>(r.attachments||[]).forEach(a=>rows.push({request:r,attachment:a})));
+      const filtered=rows.filter(x=>(x.attachment.relativePath||x.attachment.name||x.request.workerName).toLowerCase().includes(q));
+      if(!filtered.length){$('#filesTable').innerHTML='<div class="empty">لا توجد ملفات مرفوعة بعد</div>';return;}
+      $('#filesTable').innerHTML=`<table><thead><tr><th>الملف</th><th>العامل</th><th>التقرير</th><th>الحجم</th><th>التاريخ</th><th></th></tr></thead><tbody>${filtered.map(x=>`<tr><td><b>${esc(x.attachment.relativePath||x.attachment.name)}</b></td><td>${esc(x.request.workerName)}</td><td>${esc(x.request.title)}</td><td>${formatSize(x.attachment.size)}</td><td>${fmt(x.request.createdAt)}</td><td><a class="row-action" href="/api/attachments/${x.request.id}/${encodeURIComponent(x.attachment.storedName)}" target="_blank" style="text-decoration:none">تنزيل</a></td></tr>`).join('')}</tbody></table>`;
+    }
+    function renderWorkerFiles(){
+      const rows=[];
+      state.requests.filter(r=>r.workerId===state.user.id).forEach(r=>(r.attachments||[]).forEach(a=>rows.push({request:r,attachment:a})));
+      if(!rows.length){$('#workerFilesTable').innerHTML='<div class="empty">لم ترفع أي ملفات بعد</div>';return;}
+      $('#workerFilesTable').innerHTML=`<table><thead><tr><th>الملف</th><th>التقرير</th><th>الحجم</th><th>التاريخ</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.attachment.relativePath||x.attachment.name)}</b></td><td>${esc(x.request.title)}</td><td>${formatSize(x.attachment.size)}</td><td>${fmt(x.request.createdAt)}</td><td><a class="row-action" href="/api/attachments/${x.request.id}/${encodeURIComponent(x.attachment.storedName)}" target="_blank" style="text-decoration:none">تنزيل</a></td></tr>`).join('')}</tbody></table>`;
+    }
+    document.addEventListener('input',e=>{if(e.target?.id==='fileSearch')renderFiles()});
+    $('#workerForm').addEventListener('submit',async e=>{
+      e.preventDefault();const f=new FormData(e.target);try{await api('/api/users',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});e.target.reset();$('#workerModal').classList.add('hidden');await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}
+    });
+    window.toggleWorker=async id=>{try{await api('/api/users/'+id+'/toggle',{method:'POST',body:'{}'});await refreshWorkers();renderWorkers()}catch(x){alert(x.message)}};
+    window.openDetail=async id=>{
+      const r=state.requests.find(x=>x.id===id);if(!r)return;
+      $('#detailTitle').textContent=r.title;
+      $('#detailBody').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#526175;font-size:13px">
+        <b>العامل</b><span>${esc(r.workerName)}</span><b>الرقم التعريفي</b><span>${esc(r.studentId||'—')}</span>
+        <b>المشروع</b><span>${esc(r.project)}</span><b>اليوم والتاريخ</b><span>${esc(r.reportDate||r.dueDate||'—')}</span>
+        <b>حالة الحل</b><span>${esc(r.issueResolved||'—')}</span><b>هل يحتاج مساعدة؟</b><span>${esc(r.needsHelp||'لا')}</span>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <div style="line-height:1.9"><p><b>ما تم إنجازه:</b><br>${esc(r.completedWork||r.details||'—')}</p>
+      <p><b>الجزئية المتبقية أو التي توقف عندها:</b><br>${esc(r.inProgressWork||'—')}</p>
+      <p><b>المشكلة التي واجهته:</b><br>${esc(r.issue||'—')}</p>
+      <p><b>محتاج مساعدة من:</b><br>${esc(r.helpNeeded||'غير مطلوب')}</p>
+      <p><b>منتظر شغلًا جديدًا:</b><br>${esc(r.waitingForWork||'لا')}</p>
+      ${r.details?`<p><b>ملاحظات إضافية:</b><br>${esc(r.details)}</p>`:''}
+      ${r.attachments?.length?`<p><b>المرفقات:</b><br>${r.attachments.map(a=>`<a href="/api/attachments/${r.id}/${encodeURIComponent(a.storedName)}" target="_blank" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:8px;background:#edf1f6;text-decoration:none;color:#334155">📎 ${esc(a.relativePath||a.name)} (${Math.ceil(a.size/1024)} KB)</a>`).join('')}</p>`:''}</div>
+      <div class="form-actions"><button class="primary" style="width:auto" onclick="setRequestStatus('${r.id}','approved')">موافقة</button><button class="secondary" onclick="setRequestStatus('${r.id}','progress')">قيد التنفيذ</button><button class="secondary" style="color:#b33b47" onclick="setRequestStatus('${r.id}','rejected')">رفض</button></div>`;
+      $('#detailModal').classList.remove('hidden');
+    };
+    window.setRequestStatus=async(id,status)=>{await api('/api/requests/'+id+'/status',{method:'POST',body:JSON.stringify({status})});await refreshRequests();$('#detailModal').classList.add('hidden');renderAllRequests();renderAdminDashboard()};
+
+    async function loadWorker(){await refreshRequests();showView('worker-dashboard')}
+    function renderWorkerDashboard(){
+      const mine=state.requests.filter(r=>r.workerId===state.user.id);const counts={pending:0,progress:0,approved:0,rejected:0};mine.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
+      $('#workerWelcome').textContent='مرحبًا '+state.user.name+'، تابع حالة طلباتك ومهامك';
+      $('#workerStats').innerHTML=`<div class="stat"><div class="stat-top">إجمالي طلباتي<span class="stat-icon">☷</span></div><strong>${mine.length}</strong></div><div class="stat"><div class="stat-top">قيد المراجعة<span class="stat-icon" style="background:#fff4d8">◷</span></div><strong>${counts.pending||0}</strong></div><div class="stat"><div class="stat-top">قيد التنفيذ<span class="stat-icon" style="background:#e8efff">↻</span></div><strong>${counts.progress||0}</strong></div><div class="stat"><div class="stat-top">الموافق عليها<span class="stat-icon" style="background:#dcf8ef">✓</span></div><strong>${counts.approved||0}</strong></div>`;
+      const rs=[...mine].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      $('#myRequests').innerHTML=rs.length?rs.map(r=>`<div class="request-card"><div class="request-card-head"><b>${esc(r.title)}</b>${status(r.status)}</div><p>${esc(r.project)} • اليوم: ${esc(r.reportDate||r.dueDate||'—')}</p><p><b>تم إنجازه:</b> ${esc(r.completedWork||r.details||'—').slice(0,120)}</p><p><b>المشكلة:</b> ${esc(r.issue||'—')}</p><p><b>محتاج مساعدة:</b> ${esc(r.needsHelp||'لا')} • <b>منتظر شغلًا:</b> ${esc(r.waitingForWork||'لا')}</p></div>`).join(''):'<div class="empty">لم ترسل أي طلبات بعد</div>';
+    }
+    $('#requestForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const formData=new FormData(e.target);
+      const selectedFiles=[...formData.getAll('attachments'),...formData.getAll('folder')].filter(file=>file instanceof File&&file.size);
+      let total=0;
+      for(const file of selectedFiles){
+        total+=file.size;
+        if(total>1024*1024*1024){alert('إجمالي المرفقات يتجاوز 1 جيجا');return;}
+      }
+      const fields=Object.fromEntries([...formData.entries()].filter(([key])=>key!=='attachments'&&key!=='folder'));
+      const submitButton=$('#requestForm button[type="submit"]');
+      submitButton.disabled=true;
+      try{
+        if(state.storageMode==='firebase'){
+          let uploads=[];
+          let requestId='';
+          if(selectedFiles.length){
+            submitButton.textContent='جارٍ تجهيز رفع الملفات...';
+            const signed=await api('/api/uploads/sign',{method:'POST',body:JSON.stringify({files:selectedFiles.map(file=>({name:file.name,relativePath:file.webkitRelativePath||file.name,type:file.type||'application/octet-stream',size:file.size}))})});
+            uploads=signed.uploads;
+            requestId=signed.requestId;
+            for(let i=0;i<selectedFiles.length;i++){
+              submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
+              const response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
+              if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
+            }
+          }
+          submitButton.textContent='جارٍ حفظ التقرير...';
+          await api('/api/requests',{method:'POST',body:JSON.stringify({...fields,requestId,attachments:uploads.map(({uploadUrl,...file})=>file)})});
+        }else{
+          const multipart=new FormData();
+          for(const [key,value] of Object.entries(fields))multipart.append(key,value);
+          selectedFiles.forEach((file,index)=>{
+            multipart.append('attachment_'+index+'_relative',file.webkitRelativePath||file.name);
+            multipart.append('attachment_'+index,file,file.webkitRelativePath||file.name);
+          });
+          await api('/api/requests',{method:'POST',body:multipart});
+        }
+        e.target.reset();
+        await refreshRequests();
+        showView('worker-dashboard');
+      }catch(x){alert(x.message)}
+      finally{submitButton.disabled=false;submitButton.textContent='إرسال الطلب'}
+    });
+    (async()=>{try{const d=await api('/api/session');if(d.user){state.user=d.user;state.storageMode=d.storageMode||'local';await enterApp()}}catch(_){}})();
+  </script>
+</body>
+</html>

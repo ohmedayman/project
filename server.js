@@ -235,13 +235,13 @@ async function handle(req, res) {
 
   try {
     if (!pathname.startsWith("/api/")) {
-      if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+      if ((req.method === "GET" || req.method === "HEAD") && (pathname === "/" || pathname === "/index.html")) {
         const html = await fs.promises.readFile(INDEX_HTML_PATH, "utf8");
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-cache"
         });
-        return res.end(html);
+        return res.end(req.method === "HEAD" ? undefined : html);
       }
       return send(res, 404, { error: "Not found" });
     }

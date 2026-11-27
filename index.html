@@ -212,6 +212,12 @@
       const text=await r.text();
       let d={};
       try{d=text?JSON.parse(text):{}}catch(_){d={error:'استجابة غير صالحة من الخادم'}}
+      if(r.status===401 && state.user && path!=='/api/login' && path!=='/api/session'){
+        state.user=null;state.requests=[];state.workers=[];state.admins=[];state.currentView=null;
+        if(fbAuth && fbAuthHelpers?.signOut) fbAuthHelpers.signOut(fbAuth).catch(()=>{});
+        $('#app').classList.add('hidden');$('#loginPage').classList.remove('hidden');
+        const err=$('#loginError');err.textContent=d.error||'انتهت صلاحية الجلسة، سجّل الدخول مجددًا';err.classList.remove('hidden');
+      }
       if(!r.ok)throw new Error(d.error||'حدث خطأ في الخادم');
       return d;
     }
@@ -522,7 +528,12 @@
           requestId=signed.requestId;
           for(let i=0;i<selectedFiles.length;i++){
             submitButton.textContent=`جارٍ رفع الملفات ${i+1} من ${selectedFiles.length}...`;
-            const response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
+            let response;
+            try{
+              response=await fetch(uploads[i].uploadUrl,{method:'PUT',headers:{'Content-Type':uploads[i].type},body:selectedFiles[i]});
+            }catch(_){
+              throw new Error(`تعذر رفع الملف إلى Firebase Storage (${uploads[i].name}) — تأكد من تطبيق إعدادات CORS على الـ Bucket`);
+            }
             if(!response.ok)throw new Error(`تعذر رفع الملف: ${uploads[i].name}`);
           }
         }
